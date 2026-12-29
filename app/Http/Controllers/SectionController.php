@@ -1,0 +1,102 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\School;
+use App\Models\Section;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+
+class SectionController extends SchoolWriteController
+{
+    public function saveSection(Request $request, ?int $id = null): RedirectResponse
+    {
+        return $this->changeSchool($request, function (School $school) use ($request, $id) {
+            $section = $id === null ? new Section : $school->sections()->findOrFail($id);
+            $data = $request->validate([
+                'academic_year_id' => ['required', 'integer'],
+                'name' => ['required', 'string', 'max:100'],
+                'grade' => ['required', 'integer', 'between:1,6'],
+            ]);
+
+            $year = $school->academicYears()->whereKey($data['academic_year_id'])->first();
+            if (! $year) {
+                throw ValidationException::withMessages(['academic_year_id' => 'Choose an academic year at this school.']);
+            }
+            if ($year->sections()->whereKeyNot($section->id ?? 0)->where('grade', $data['grade'])->where('name', $data['name'])->exists()) {
+                throw ValidationException::withMessages(['name' => 'This grade already has a section with that name this year.']);
+            }
+
+            if ($section->exists && $year->id !== $section->academic_year_id && $this->hasMembers($section)) {
+                throw ValidationException::withMessages(['academic_year_id' => 'Remove the section’s members before changing its year.']);
+            }
+
+            $school->sections()->save($section->fill($data));
+
+            return 'Section saved.';
+        });
+    }
+
+    public function deleteSection(Request $request, int $id): RedirectResponse
+    {
+        return $this->changeSchool($request, function (School $school) use ($id) {
+            $section = $school->sections()->findOrFail($id);
+            if ($this->hasMembers($section)) {
+                throw ValidationException::withMessages(['section' => 'Remove all teachers and students before deleting this section.']);
+            }
+            $section->delete();
+
+            return 'Section deleted.';
+        });
+    }
+
+    public function updateRoster(Request $request, int $id): RedirectResponse
+    {
+        return $this->changeSchool($request, function (School $school) use ($request, $id) {
+            $section = $school->sections()->findOrFail($id);
+            $data = $request->validate([
+                'teacher_ids' => ['present', 'array', 'list'],
+                'teacher_ids.*' => ['required', 'integer', 'distinct'],
+                'student_ids' => ['present', 'array', 'list'],
+                'student_ids.*' => ['required', 'integer', 'distinct'],
+            ]);
+
+            // Prevent a concurrent role change between validation and assignment.
+            $users = $school->users()
+                ->whereIn('id', array_merge($data['teacher_ids'], $data['student_ids']))
+                ->orderBy('id')->lockForUpdate()->get(['id', 'role', 'active'])->keyBy('id');
+
+            foreach (['teacher', 'student'] as $role) {
+                $key = $role.'_ids';
+                $assigned = $role === 'teacher'
+                    ? $section->teachers()->pluck('users.id')
+                    : $section->enrollments()->pluck('student_id');
+
+                foreach ($data[$key] as $userId) {
+                    $user = $users->get($userId);
+                    if (! $user || $user->role !== $role || (! $user->active && ! $assigned->contains($user->id))) {
+                        throw ValidationException::withMessages([$key => "Choose active {$role}s from this school."]);
+                    }
+                }
+            }
+
+            if ($school->sections()->whereKeyNot($id)
+                ->where('academic_year_id', $section->academic_year_id)
+                ->whereHas('enrollments', fn ($query) => $query->whereIn('student_id', $data['student_ids']))
+                ->exists()) {
+                throw ValidationException::withMessages(['student_ids' => 'A selected student already belongs to another section this year. Remove them there first.']);
+            }
+
+            $section->teachers()->sync($data['teacher_ids']);
+            $section->students()->sync($data['student_ids']);
+
+            return 'Class roster saved.';
+        });
+    }
+
+    private function hasMembers(Section $section): bool
+    {
+        return $section->enrollments()->exists() || $section->teachers()->exists();
+    }
+}
