@@ -1,0 +1,251 @@
+/* The same curriculum is used for planning, assessment and family review. */
+.learning-layout {
+    display: grid;
+    grid-template-columns: minmax(202px, 26%) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--gap);
+    overflow-wrap: anywhere;
+}
+.family-overview {
+    grid-template-columns: 2fr 3fr;
+}
+.map-context,
+.map-subject,
+.goal-period > div,
+.goal-actions,
+.goal-score,
+.class-details div {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+.map-context,
+.map-subject,
+.goal-period > div {
+    justify-content: space-between;
+}
+.map-context {
+    flex-wrap: wrap;
+    margin: var(--gap) 0;
+}
+.map-context h2,
+.class-details h2 {
+    font-size: 22px;
+    line-height: 1.25;
+    font-weight: 650;
+    letter-spacing: -0.025em;
+    overflow-wrap: anywhere;
+}
+.maps .heading .select-field,
+.map-context .select-field {
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+    font-size: 13px;
+    font-weight: 600;
+    max-width: min(100%, 290px);
+}
+.campus .select-field [data-slot='select-trigger'] {
+    width: 100%;
+}
+.map-note {
+    margin-bottom: var(--gap);
+}
+.map-subject {
+    border-top: 1px solid var(--line);
+    padding: 17px 20px;
+    transition: background-color 0.16s ease-out;
+}
+.map-subject:hover {
+    background: var(--sidebar);
+}
+.map-subject:focus-visible {
+    outline-offset: -4px;
+}
+.map-subject[aria-current] {
+    background: var(--tint);
+}
+.map-subject[aria-current] strong,
+.map-subject svg,
+.map-start svg {
+    color: var(--blue);
+}
+.map-subject small {
+    margin-top: 4px;
+}
+.campus .class-details[data-slot='card'] {
+    border: none;
+    color: white;
+    padding: 26px;
+    border-radius: var(--radius-panel);
+    background: #4147dc;
+}
+.class-details > svg.lucide,
+.map-start > svg.lucide {
+    width: 32px;
+    height: 32px;
+}
+.class-details h2 {
+    margin: 22px 0 5px;
+}
+.campus .class-details p {
+    color: #f2f3ff;
+}
+.class-details div {
+    border-top: 1px solid #ffffff4d;
+    padding-top: 18px;
+    margin-top: 24px;
+}
+.campus .map-start[data-slot='card'],
+.map-start {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    gap: 12px;
+    padding: 52px 18px;
+}
+.map-start .btn {
+    margin-top: 8px;
+}
+.campus .goal-path > header {
+    padding-block: 22px;
+}
+.campus .goal-path > header h2 {
+    font-size: 21px;
+}
+.goal-path header p,
+.goal-period > div small {
+    font-size: 13px;
+}
+.goal-period > div {
+    padding: 12px 22px;
+    flex-wrap: wrap;
+    background: var(--sidebar);
+    border-block: 1px solid var(--line);
+}
+.campus .goal-period h3 {
+    font-size: 15px;
+}
+.goal-period ol {
+    padding: 8px 22px;
+}
+.goal-period li {
+    position: relative;
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    gap: 14px;
+    align-items: center;
+    padding-block: 19px;
+}
+.goal-period li:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    inset: calc(50% + 18px) auto auto 17px;
+    height: calc(100% - 36px);
+    border-left: 2px dashed var(--line);
+}
+.step-number {
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    width: 36px;
+    height: 36px;
+    color: var(--blue);
+    background: var(--tint);
+    font-weight: 650;
+}
+.step-label {
+    font-size: 15px;
+    line-height: 1.55;
+}
+.stage-name,
+.goal-score {
+    color: var(--soft);
+    font-size: 13px;
+    font-weight: 600;
+}
+.goal-score {
+    flex-wrap: wrap;
+}
+.goal-score [data-slot='badge'] {
+    background: var(--tint);
+    color: var(--blue);
+    padding: 5px 10px;
+    border-radius: 8px;
+}
+.goal-period [aria-current] .step-number {
+    background: #464df2;
+    color: white;
+}
+.campus .step-label small,
+[data-stage='practicing'] .stage-name {
+    color: var(--blue);
+    font-weight: 600;
+}
+[data-stage='mastered'] .step-number {
+    background: #157454;
+    color: white;
+}
+.goal-actions {
+    gap: 3px;
+}
+.goal-actions .icon:disabled {
+    opacity: 0.3;
+    cursor: default;
+}
+.campus .goal-actions [data-slot='select-trigger'] {
+    max-width: 148px;
+    font-size: 13px;
+}
+@media (max-width: 1150px) {
+    .goal-period li:has(.goal-actions) {
+        grid-template-columns: 36px minmax(0, 1fr);
+    }
+    .goal-actions {
+        grid-column: 2;
+        flex-wrap: wrap;
+    }
+}
+@media (max-width: 767px) {
+    .learning-layout {
+        grid-template-columns: 1fr;
+    }
+    .learning-layout .map-subjects {
+        margin: 0;
+    }
+    .maps .learning-layout .select-field {
+        max-width: 100%;
+    }
+    .maps .heading {
+        margin-bottom: var(--gap);
+    }
+    .maps .heading .actions {
+        max-width: 100%;
+    }
+    .goal-period ol {
+        padding: 4px 14px;
+    }
+    .goal-period li {
+        grid-template-columns: 36px minmax(0, 1fr);
+        gap: 8px 12px;
+    }
+    .goal-period li:not(:last-child)::after {
+        top: 55px;
+    }
+    .step-number {
+        align-self: start;
+    }
+    .stage-name,
+    .goal-status {
+        grid-column: 2;
+        justify-self: start;
+    }
+    .goal-period > div {
+        padding-inline: 16px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .map-subject {
+        transition: none;
+    }
+}

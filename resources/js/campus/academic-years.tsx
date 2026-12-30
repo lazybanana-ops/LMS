@@ -1,3 +1,7 @@
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
 import { Empty, Field, Remove, Title, RecordEditor } from './forms';
 import type { Period, Year } from './types';
 import { range } from './types';
@@ -32,14 +36,13 @@ export function YearEditor({ year }: { year?: Year }) {
             id={year?.id}
         >
             <Dates item={year} />
-            <label className="check">
-                <input
+            <Label className="check">
+                <Checkbox
                     name="is_current"
-                    type="checkbox"
                     defaultChecked={year?.is_current ?? true}
                 />
                 Set as current academic year
-            </label>
+            </Label>
         </RecordEditor>
     );
 }
@@ -71,13 +74,13 @@ export function Years({ years }: { years: Year[] }) {
                 <YearEditor />
             </Title>
             {years.map((y) => (
-                <section key={y.id} className="panel">
+                <Card key={y.id} className="panel">
                     <header>
                         <div>
                             <h2>
                                 {y.name}{' '}
                                 {y.is_current && (
-                                    <span className="status">Current</span>
+                                    <Badge className="status">Current</Badge>
                                 )}
                             </h2>
                             <p>{range(y)}</p>
@@ -106,7 +109,7 @@ export function Years({ years }: { years: Year[] }) {
                     <div className="row">
                         <PeriodEditor year={y} />
                     </div>
-                </section>
+                </Card>
             ))}
             {!years.length && (
                 <Empty>

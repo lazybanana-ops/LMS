@@ -1,47 +1,54 @@
-import { Link } from '@inertiajs/react';
+import {
+    Table,
+    TableHeader,
+    TableBody,
+    TableHead,
+    TableRow,
+    TableCell,
+} from '@/components/ui/table';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { allGrades, SelectField } from './select-field';
+import { Link, usePage } from '@inertiajs/react';
 import { ArrowRight } from 'lucide-react';
 import { useState } from 'react';
 import { Empty, Field, Grade, Remove, Title, RecordEditor } from './forms';
 import type { Section, Year } from './types';
 import { current } from './types';
 
-function YearOptions({ years }: { years: Year[] }) {
-    return years.map((year) => (
-        <option key={year.id} value={year.id}>
-            {year.name}
-        </option>
-    ));
+function yearOptions(years: Year[]) {
+    return years.map(({ id, name }) => ({ value: id, label: name }));
 }
 
 export function SectionEditor({
     years,
     item,
     selected,
+    selectedGrade,
 }: {
     years: Year[];
     item?: Section;
     selected?: number;
+    selectedGrade?: number;
 }) {
     if (!years.length)
         return (
-            <Link className="btn primary" href="/academic-years">
-                Set up academic year
-            </Link>
+            <Button asChild variant="outline" className="btn primary">
+                <Link href="/academic-years">Set up academic year</Link>
+            </Button>
         );
     return (
         <RecordEditor label="section" resource="/sections" id={item?.id}>
-            <label>
-                Academic year
-                <select
-                    name="academic_year_id"
-                    defaultValue={
-                        item?.academic_year_id ?? selected ?? current(years)?.id
-                    }
-                >
-                    <YearOptions years={years} />
-                </select>
-            </label>
-            <Grade grade={item?.grade} />
+            <SelectField
+                label="Academic year"
+                name="academic_year_id"
+                showLabel
+                options={yearOptions(years)}
+                defaultValue={
+                    item?.academic_year_id ?? selected ?? current(years)?.id
+                }
+            />
+            <Grade grade={item?.grade ?? selectedGrade} />
             <Field label="Section name" name="name" value={item?.name} />
         </RecordEditor>
     );
@@ -57,7 +64,15 @@ export function Sections({
     admin: boolean;
 }) {
     const [year, setYear] = useState(current(years)?.id);
-    const filtered = sections.filter((s) => s.academic_year_id === year);
+    const { url } = usePage();
+    const initialGrade =
+        new URLSearchParams(url.split('?')[1]).get('grade') ?? '';
+    const [grade, setGrade] = useState(initialGrade);
+    const filtered = sections.filter(
+        (section) =>
+            section.academic_year_id === year &&
+            (!grade || section.grade === Number(grade)),
+    );
     return (
         <>
             <Title
@@ -68,23 +83,34 @@ export function Sections({
                         : 'Your assigned classes by academic year.'
                 }
             >
+                <SelectField
+                    label="Filter by grade"
+                    value={grade || 'all'}
+                    options={allGrades}
+                    onChange={(value) => setGrade(value === 'all' ? '' : value)}
+                />
                 {!!years.length && (
-                    <select
-                        aria-label="Academic year"
+                    <SelectField
+                        label="Academic year"
                         value={year}
-                        onChange={(e) => setYear(Number(e.target.value))}
-                    >
-                        <YearOptions years={years} />
-                    </select>
+                        options={yearOptions(years)}
+                        onChange={(value) => setYear(Number(value))}
+                    />
                 )}
-                {admin && <SectionEditor years={years} selected={year} />}
+                {admin && (
+                    <SectionEditor
+                        years={years}
+                        selected={year}
+                        selectedGrade={grade ? Number(grade) : undefined}
+                    />
+                )}
             </Title>
-            <section className="panel">
+            <Card className="panel">
                 <SectionTable
                     sections={filtered}
                     editableYears={admin ? years : undefined}
                 />
-            </section>
+            </Card>
         </>
     );
 }
@@ -96,36 +122,36 @@ type SectionTableProps = {
 
 export function SectionTable({ sections, editableYears }: SectionTableProps) {
     return (
-        <div className="scroll">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Section</th>
-                        <th>Grade</th>
-                        <th>Teachers</th>
-                        <th>Students</th>
-                        <th aria-label="Actions" />
-                    </tr>
-                </thead>
-                <tbody>
+        <>
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Section</TableHead>
+                        <TableHead>Grade</TableHead>
+                        <TableHead>Teachers</TableHead>
+                        <TableHead>Students</TableHead>
+                        <TableHead aria-label="Actions" />
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
                     {sections.map((section) => (
-                        <tr key={section.id}>
-                            <td>
+                        <TableRow key={section.id}>
+                            <TableCell>
                                 <Link
                                     href={'/sections/' + section.id}
                                     className="text-link"
                                 >
                                     {section.name}
                                 </Link>
-                            </td>
-                            <td>Grade {section.grade}</td>
-                            <td>
+                            </TableCell>
+                            <TableCell>Grade {section.grade}</TableCell>
+                            <TableCell>
                                 {section.teachers
                                     .map((t) => t.name)
                                     .join(', ') || 'Unassigned'}
-                            </td>
-                            <td>{section.students_count}</td>
-                            <td>
+                            </TableCell>
+                            <TableCell>{section.students_count}</TableCell>
+                            <TableCell>
                                 <div className="actions end">
                                     {editableYears && (
                                         <>
@@ -147,12 +173,14 @@ export function SectionTable({ sections, editableYears }: SectionTableProps) {
                                         <ArrowRight />
                                     </Link>
                                 </div>
-                            </td>
-                        </tr>
+                            </TableCell>
+                        </TableRow>
                     ))}
-                </tbody>
-            </table>
-            {!sections.length && <Empty>No sections for this year.</Empty>}
-        </div>
+                </TableBody>
+            </Table>
+            {!sections.length && (
+                <Empty>No sections match this selection.</Empty>
+            )}
+        </>
     );
 }

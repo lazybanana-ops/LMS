@@ -2,6 +2,8 @@ import { Head, usePage } from '@inertiajs/react';
 import { useEffect } from 'react';
 import { toast } from 'sonner';
 import Layout from '@/campus/layout';
+import { Families } from '@/campus/families';
+import { FamilyOverview, LearningMaps } from '@/campus/learning-maps';
 import { People } from '@/campus/people';
 import { SchoolProfile } from '@/campus/school-profile';
 import { Years } from '@/campus/academic-years';
@@ -18,6 +20,8 @@ export default function Dashboard(props: Portal) {
         years = [],
         sections = [],
         people,
+        family,
+        learning,
         filters,
         section,
         candidates,
@@ -43,8 +47,17 @@ export default function Dashboard(props: Portal) {
                 </Empty>
             ) : (
                 <>
-                    {screen === 'dashboard' && (
-                        <Overview portal={props} admin={admin} />
+                    {screen === 'dashboard' &&
+                        (user.role === 'parent' && learning ? (
+                            <FamilyOverview learning={learning} />
+                        ) : (
+                            <Overview portal={props} admin={admin} />
+                        ))}
+                    {screen === 'families' && family && (
+                        <Families family={family} />
+                    )}
+                    {screen === 'learning-maps' && learning && (
+                        <LearningMaps learning={learning} role={user.role} />
                     )}
                     {screen === 'school' && <SchoolProfile school={school} />}
                     {screen === 'academic-years' && <Years years={years} />}

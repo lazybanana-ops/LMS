@@ -11,10 +11,11 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int $subject_id
  * @property string $description
+ * @property int $position
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['subject_id', 'description'])]
+#[Fillable(['subject_id', 'description', 'position'])]
 class Competency extends Model
 {
     /** @return BelongsTo<Subject, $this> */

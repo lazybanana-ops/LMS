@@ -1,0 +1,4 @@
+The press and release clips are excerpts of the Hi75 Soft sound from Josh Comeau's Button Sounds collection.
+https://buttons.joshwcomeau.com/
+https://github.com/joshwcomeau/button-sounds/blob/main/docs/raw-audio-files.md
+The MIT license is included in LICENSE.txt.

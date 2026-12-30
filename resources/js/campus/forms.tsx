@@ -1,3 +1,6 @@
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
 import { router } from '@inertiajs/react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
@@ -8,7 +11,7 @@ import {
     DialogTitle,
     DialogDescription,
 } from '@/components/ui/dialog';
-import { grades } from './types';
+import { gradeOptions, SelectField } from './select-field';
 
 type Payload = Record<string, string | number | boolean | number[] | File>;
 
@@ -64,7 +67,9 @@ export function Editor({
     }
     return (
         <>
-            <button
+            <Button
+                size={className.includes('icon') ? 'icon' : 'default'}
+                variant="ghost"
                 className={className}
                 type="button"
                 aria-label={title}
@@ -76,7 +81,7 @@ export function Editor({
                 }}
             >
                 {trigger}
-            </button>
+            </Button>
             <Dialog
                 open={open}
                 onOpenChange={(next) => {
@@ -98,15 +103,22 @@ export function Editor({
                             </div>
                         )}
                         <footer>
-                            <button
+                            <Button
+                                variant="outline"
                                 type="button"
                                 disabled={busy}
                                 className="btn"
                                 onClick={() => setOpen(false)}
                             >
                                 Cancel
-                            </button>
-                            <button
+                            </Button>
+                            <Button
+                                type="submit"
+                                variant={
+                                    method === 'delete'
+                                        ? 'destructive'
+                                        : 'default'
+                                }
                                 disabled={busy}
                                 className={
                                     'btn ' +
@@ -114,7 +126,7 @@ export function Editor({
                                 }
                             >
                                 {busy ? 'Please wait…' : submit}
-                            </button>
+                            </Button>
                         </footer>
                     </form>
                 </DialogContent>
@@ -198,9 +210,9 @@ export function Field({
     hint?: string;
 }) {
     return (
-        <label>
+        <Label>
             {label}
-            <input
+            <Input
                 type={type}
                 name={name}
                 defaultValue={value ?? ''}
@@ -208,26 +220,19 @@ export function Field({
                 autoComplete={type === 'password' ? 'new-password' : 'off'}
             />
             {hint && <small>{hint}</small>}
-        </label>
+        </Label>
     );
-}
-
-export function GradeOptions() {
-    return grades.map((grade) => (
-        <option key={grade} value={grade}>
-            Grade {grade}
-        </option>
-    ));
 }
 
 export function Grade({ grade }: { grade?: number }) {
     return (
-        <label>
-            Grade
-            <select name="grade" defaultValue={grade}>
-                <GradeOptions />
-            </select>
-        </label>
+        <SelectField
+            label="Grade"
+            name="grade"
+            showLabel
+            defaultValue={grade ?? 1}
+            options={gradeOptions}
+        />
     );
 }
 

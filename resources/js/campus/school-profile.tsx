@@ -1,3 +1,6 @@
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Editor, Field, Title } from './forms';
 import type { School } from './types';
 export function SchoolProfile({ school }: { school: School }) {
@@ -24,9 +27,9 @@ export function SchoolProfile({ school }: { school: School }) {
                         value={school.address}
                         optional
                     />
-                    <label>
+                    <Label>
                         Time zone
-                        <input
+                        <Input
                             name="timezone"
                             list="zones"
                             defaultValue={school.timezone}
@@ -41,21 +44,23 @@ export function SchoolProfile({ school }: { school: School }) {
                                 <option key={i} value={zone} />
                             ))}
                         </datalist>
-                    </label>
+                    </Label>
                 </Editor>
             </Title>
-            <dl className="panel">
-                {[
-                    ['School name', school.name],
-                    ['Address', school.address || 'No address added'],
-                    ['Time zone', school.timezone],
-                ].map(([key, val]) => (
-                    <div className="row" key={key}>
-                        <dt>{key}</dt>
-                        <dd>{val}</dd>
-                    </div>
-                ))}
-            </dl>
+            <Card className="panel">
+                <dl>
+                    {[
+                        ['School name', school.name],
+                        ['Address', school.address || 'No address added'],
+                        ['Time zone', school.timezone],
+                    ].map(([key, val]) => (
+                        <div className="row" key={key}>
+                            <dt>{key}</dt>
+                            <dd>{val}</dd>
+                        </div>
+                    ))}
+                </dl>
+            </Card>
         </>
     );
 }

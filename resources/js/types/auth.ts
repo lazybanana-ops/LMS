@@ -1,6 +1,8 @@
+import type { Role } from '@/campus/types';
+
 export type User = {
     id: number;
-    role: 'admin' | 'teacher' | 'student';
+    role: Role;
     school_id: number | null;
     name: string;
     email: string;

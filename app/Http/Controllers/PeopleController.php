@@ -75,6 +75,10 @@ class PeopleController extends Controller
                     throw ValidationException::withMessages(['role' => 'Remove this person from all sections before changing their role.']);
                 }
 
+                if ($target->isDirty('role') && ($target->children()->exists() || $target->parents()->exists())) {
+                    throw ValidationException::withMessages(['role' => 'Remove family links before changing this person’s role.']);
+                }
+
                 if ($target->isDirty('email')) {
                     $target->email_verified_at = now();
                 }
@@ -144,7 +148,7 @@ class PeopleController extends Controller
         return [
             'name' => [...$presence, 'string', 'max:255'],
             'email' => ['bail', ...$presence, 'string', 'email', 'max:255', Rule::unique('users')->ignore($account?->id)],
-            'role' => [...$presence, 'string', Rule::in(['admin', 'teacher', 'student'])],
+            'role' => [...$presence, 'string', Rule::in(User::ROLES)],
             'active' => ['sometimes', 'boolean'],
             'password' => [
                 'bail', $account ? 'nullable' : 'required', 'string',

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Learning\LearningMaps;
 use App\Models\AcademicYear;
 use App\Models\School;
 use App\Models\Section;
@@ -10,6 +11,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -41,11 +43,15 @@ class CampusController extends Controller
         ]);
     }
 
-    public function overview(Request $request): Response
+    public function overview(Request $request, LearningMaps $maps): Response
     {
         $user = $request->user();
         if (! $user->school_id) {
             return $this->page($request);
+        }
+
+        if ($user->role === 'parent') {
+            return $this->maps($request, $maps);
         }
 
         $props = $this->classList($user);
@@ -59,6 +65,11 @@ class CampusController extends Controller
         }
 
         return $this->page($request, $props);
+    }
+
+    public function maps(Request $request, LearningMaps $maps): Response
+    {
+        return $this->page($request, ['learning' => $maps->forViewer($request)]);
     }
 
     public function school(Request $request): Response
@@ -109,7 +120,7 @@ class CampusController extends Controller
 
     public function people(Request $request): Response
     {
-        $request->validate(['search' => 'nullable|string|max:100', 'role' => 'nullable|in:teacher,student,admin']);
+        $request->validate(['search' => 'nullable|string|max:100', 'role' => ['nullable', 'string', Rule::in(User::ROLES)]]);
         $people = User::where('school_id', $request->user()->school_id)
             ->when($request->filled('role'), fn ($q) => $q->where('role', $request->input('role')))
             ->when($request->filled('search'), function ($query) use ($request) {

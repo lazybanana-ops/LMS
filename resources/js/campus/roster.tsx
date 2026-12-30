@@ -1,3 +1,8 @@
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
 import { Link } from '@inertiajs/react';
 import { ArrowLeft, Users } from 'lucide-react';
 import { useState } from 'react';
@@ -51,7 +56,7 @@ function RosterEditor({
                 student_ids: selectedIdsFor('student'),
             })}
         >
-            <input
+            <Input
                 type="search"
                 aria-label="Search accounts"
                 placeholder="Find a teacher or student"
@@ -68,15 +73,14 @@ function RosterEditor({
                         {matches
                             .filter((candidate) => candidate.role === role)
                             .map((candidate) => (
-                                <label className="check" key={candidate.id}>
-                                    <input
-                                        type="checkbox"
+                                <Label className="check" key={candidate.id}>
+                                    <Checkbox
                                         checked={selected.includes(
                                             candidate.id,
                                         )}
-                                        onChange={(e) =>
+                                        onCheckedChange={(checked) =>
                                             setSelected(
-                                                e.target.checked
+                                                checked
                                                     ? [
                                                           ...selected,
                                                           candidate.id,
@@ -94,7 +98,7 @@ function RosterEditor({
                                         {!candidate.active && '(inactive)'}
                                         <small>{candidate.email}</small>
                                     </span>
-                                </label>
+                                </Label>
                             ))}
                     </div>
                 ))}
@@ -139,7 +143,7 @@ export function ClassList({
             ).map(
                 ([title, group]) =>
                     group && (
-                        <section className="panel" key={title}>
+                        <Card className="panel" key={title}>
                             <header>
                                 <h2>
                                     {title} ({group.length})
@@ -149,9 +153,9 @@ export function ClassList({
                                 <div key={p.id} className="row">
                                     <strong>{p.name}</strong>
                                     {!p.active && (
-                                        <span className="status inactive">
+                                        <Badge className="status inactive">
                                             Inactive
-                                        </span>
+                                        </Badge>
                                     )}
                                 </div>
                             ))}
@@ -160,7 +164,7 @@ export function ClassList({
                                     No {title.toLowerCase()} assigned yet.
                                 </Empty>
                             )}
-                        </section>
+                        </Card>
                     ),
             )}
         </>

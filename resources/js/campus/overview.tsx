@@ -1,6 +1,9 @@
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
 import { Link } from '@inertiajs/react';
 import {
     ArrowRight,
+    ArrowUpRight,
     BookOpen,
     CalendarDays,
     GraduationCap,
@@ -9,55 +12,11 @@ import {
 } from 'lucide-react';
 import { PersonEditor } from './people';
 import { SectionEditor, SectionTable } from './sections';
-import { Title, Empty } from './forms';
+import { Empty } from './forms';
 import type { Portal, Year, Section } from './types';
-import { grades, current, range } from './types';
+import { current, range } from './types';
 
-function Enrollment({ sections }: { sections: Section[] }) {
-    const totals = grades.map((g) =>
-        sections
-            .filter((s) => s.grade === g)
-            .reduce((n, s) => n + s.students_count, 0),
-    );
-    const max = Math.max(4, Math.ceil(Math.max(...totals) / 4) * 4);
-    return (
-        <section className="panel enrollment">
-            <header>
-                <h2>Enrollment by grade</h2>
-                <Link href="/sections" className="text-link">
-                    View sections <ArrowRight />
-                </Link>
-            </header>
-            {totals.some(Boolean) ? (
-                <div className="plot">
-                    {[0, 1, 2, 3, 4].map((n) => (
-                        <span
-                            className="gridline"
-                            key={n}
-                            style={{ bottom: n * 25 + '%' }}
-                        >
-                            <i>{(max * n) / 4}</i>
-                        </span>
-                    ))}
-                    {totals.map((n, i) => (
-                        <Link
-                            href="/sections"
-                            key={i}
-                            title={n + ' students in Grade ' + (i + 1)}
-                            className="bar"
-                            style={{ height: (100 * n) / max + '%' }}
-                        >
-                            <b>{n}</b>
-                            <span>Grade {i + 1}</span>
-                        </Link>
-                    ))}
-                </div>
-            ) : (
-                <Empty>Assign students to sections to see enrollment.</Empty>
-            )}
-        </section>
-    );
-}
+import { GradeChart, GradeDistribution, totalsByGrade } from './enrollment';
 
 function Calendar({
     year,
@@ -72,9 +31,12 @@ function Calendar({
         timeZone: timezone,
     }).format(new Date());
     return (
-        <section className="panel periods">
+        <Card className="report periods">
             <header>
-                <h2>Grading periods</h2>
+                <div>
+                    <h2>Grading periods</h2>
+                    <p>{year?.name ?? 'School calendar'}</p>
+                </div>
                 {admin && (
                     <Link
                         className="icon"
@@ -86,20 +48,105 @@ function Calendar({
                 )}
             </header>
             {year?.grading_periods.map((period) => (
-                <div key={period.id} className="row">
+                <div key={period.id} className="period-row">
                     <div>
                         <strong>{period.name}</strong>
                         <small>{range(period)}</small>
                     </div>
                     {today >= period.starts_on && today <= period.ends_on && (
-                        <span className="status">Current</span>
+                        <Badge className="status">Current</Badge>
                     )}
                 </div>
             ))}
             {!year?.grading_periods.length && (
                 <Empty>No grading periods yet.</Empty>
             )}
-        </section>
+        </Card>
+    );
+}
+
+function MySections({ sections }: { sections: Section[] }) {
+    return (
+        <Card className="panel">
+            <header>
+                <h2>My sections</h2>
+                <Link className="text-link" href="/subjects">
+                    View subjects <ArrowRight />
+                </Link>
+            </header>
+            {sections.map((section) => (
+                <Link
+                    className="row"
+                    key={section.id}
+                    href={'/sections/' + section.id}
+                >
+                    <strong>
+                        Grade {section.grade} · {section.name}
+                    </strong>
+                    <ArrowRight />
+                </Link>
+            ))}
+            {!sections.length && <Empty>No current sections assigned.</Empty>}
+        </Card>
+    );
+}
+
+function SummaryCards({
+    portal,
+    sectionCount,
+}: {
+    portal: Portal;
+    sectionCount: number;
+}) {
+    const { counts = {}, subjectCount } = portal;
+    const cards = [
+        {
+            label: 'Students',
+            value: counts.student ?? 0,
+            icon: GraduationCap,
+            path: '/people?role=student',
+            detail: 'Active accounts',
+        },
+        {
+            label: 'Teachers',
+            value: counts.teacher ?? 0,
+            icon: UsersRound,
+            path: '/people?role=teacher',
+            detail: 'Active accounts',
+        },
+        {
+            label: 'Sections',
+            value: sectionCount,
+            icon: Presentation,
+            path: '/sections',
+            detail: 'This school year',
+        },
+        {
+            label: 'Subjects',
+            value: subjectCount ?? 0,
+            icon: BookOpen,
+            path: '/subjects',
+            detail: 'All grades',
+        },
+    ];
+    return (
+        <div className="summary-cards">
+            {cards.map(({ label, value, icon: Icon, path, detail }) => (
+                <Link key={path} className="summary-card" href={path}>
+                    <div>
+                        <span>
+                            <Icon />
+                        </span>
+                        <ArrowUpRight />
+                    </div>
+                    <h2>{label}</h2>
+                    <div>
+                        <strong>{value.toLocaleString()}</strong>
+                        <small>{detail}</small>
+                    </div>
+                </Link>
+            ))}
+        </div>
     );
 }
 
@@ -110,109 +157,57 @@ export function Overview({
     portal: Portal;
     admin: boolean;
 }) {
-    const {
-        years = [],
-        sections = [],
-        counts = {},
-        subjectCount,
-        school,
-    } = portal;
+    const { years = [], sections = [], school } = portal;
     const year = current(years);
     const currentSections = sections.filter(
-        (s) => s.academic_year_id === year?.id,
+        (section) => section.academic_year_id === year?.id,
     );
-    const stats = [
-        [
-            'Students',
-            counts.student ?? 0,
-            GraduationCap,
-            '/people?role=student',
-        ],
-        ['Teachers', counts.teacher ?? 0, UsersRound, '/people?role=teacher'],
-        ['Sections', currentSections.length, Presentation, '/sections'],
-        ['Subjects', subjectCount ?? 0, BookOpen, '/subjects'],
-    ] as const;
+    const calendar = (
+        <Calendar
+            year={year}
+            timezone={school?.timezone ?? 'UTC'}
+            admin={admin}
+        />
+    );
+    if (!admin) {
+        return (
+            <div className="overview-grid">
+                <MySections sections={currentSections} />
+                {calendar}
+            </div>
+        );
+    }
+    const totals = totalsByGrade(currentSections);
     return (
         <>
-            <Title
-                title={admin ? 'School overview' : 'My overview'}
-                detail={
-                    year ? 'Academic year ' + year.name : 'No academic year set'
-                }
-            >
-                {admin && <PersonEditor />}
-            </Title>
-            {admin && (
-                <div className="panel stats">
-                    {stats.map(([label, n, Icon, path]) => (
-                        <Link href={path} key={label}>
-                            <Icon />
-                            <div>
-                                <p>{label}</p>
-                                <strong>{n}</strong>
-                            </div>
-                        </Link>
-                    ))}
+            <div className="overview-grid">
+                <div className="report-stack">
+                    <SummaryCards
+                        portal={portal}
+                        sectionCount={currentSections.length}
+                    />
+                    <GradeChart totals={totals} />
                 </div>
-            )}
-            {admin && !years.length && (
-                <section className="panel">
-                    <header>
-                        <h2>Set up your first academic year</h2>
-                        <Link href="/academic-years" className="text-link">
-                            Open calendar <ArrowRight />
-                        </Link>
-                    </header>
-                </section>
-            )}
-            <div className="columns">
-                {admin ? (
-                    <Enrollment sections={currentSections} />
-                ) : (
-                    <section className="panel">
-                        <header>
-                            <h2>My sections</h2>
-                            <Link className="text-link" href="/subjects">
-                                View subjects <ArrowRight />
-                            </Link>
-                        </header>
-                        {currentSections.map((s) => (
-                            <Link
-                                className="row"
-                                key={s.id}
-                                href={'/sections/' + s.id}
-                            >
-                                <strong>
-                                    Grade {s.grade} · {s.name}
-                                </strong>
-                                <ArrowRight />
-                            </Link>
-                        ))}
-                        {!currentSections.length && (
-                            <Empty>No current sections assigned.</Empty>
-                        )}
-                    </section>
-                )}
-                <Calendar
-                    year={year}
-                    timezone={school?.timezone ?? 'UTC'}
-                    admin={admin}
-                />
+                <div className="report-stack">
+                    <GradeDistribution totals={totals} year={year?.name} />
+                    {calendar}
+                </div>
             </div>
-            {admin && (
-                <section className="panel">
-                    <header>
-                        <h2>Sections</h2>
+            <Card className="panel">
+                <header>
+                    <h2>Sections</h2>
+                    <div className="actions">
+                        <PersonEditor />
                         <SectionEditor years={years} />
-                    </header>
-                    <SectionTable sections={currentSections.slice(0, 6)} />
-                    {currentSections.length > 6 && (
-                        <Link href="/sections" className="row text-link">
-                            View all sections <ArrowRight />
-                        </Link>
-                    )}
-                </section>
-            )}
+                    </div>
+                </header>
+                <SectionTable sections={currentSections.slice(0, 6)} />
+                {currentSections.length > 6 && (
+                    <Link href="/sections" className="row text-link">
+                        View all sections <ArrowRight />
+                    </Link>
+                )}
+            </Card>
         </>
     );
 }

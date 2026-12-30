@@ -1,3 +1,18 @@
+import {
+    Table,
+    TableHeader,
+    TableBody,
+    TableHead,
+    TableRow,
+    TableCell,
+} from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
+import { SelectField } from './select-field';
 import { Link, router } from '@inertiajs/react';
 import { ArrowLeft, ArrowRight, Search, Upload } from 'lucide-react';
 import { useState } from 'react';
@@ -5,13 +20,10 @@ import { Editor, Empty, Field, Title, RecordEditor } from './forms';
 import type { Directory, Person, Portal } from './types';
 import { roles } from './types';
 
-function RoleOptions() {
-    return Object.entries(roles).map(([key, label]) => (
-        <option key={key} value={key}>
-            {label}
-        </option>
-    ));
-}
+const roleOptions = Object.entries(roles).map(([value, label]) => ({
+    value,
+    label,
+}));
 
 export function PersonEditor({
     person,
@@ -34,16 +46,14 @@ export function PersonEditor({
                 type="email"
                 value={person?.email}
             />
-            <label>
-                Role
-                <select
-                    name="role"
-                    defaultValue={person?.role ?? 'student'}
-                    disabled={self}
-                >
-                    <RoleOptions />
-                </select>
-            </label>
+            <SelectField
+                showLabel
+                label="Role"
+                name="role"
+                options={roleOptions}
+                defaultValue={person?.role ?? 'student'}
+                disabled={self}
+            />
             <Field
                 label={
                     person ? 'New password (optional)' : 'Temporary password'
@@ -54,16 +64,102 @@ export function PersonEditor({
                 hint="Use 12 or more characters with letters, numbers and symbols."
             />
             {person && !self && (
-                <label className="check">
-                    <input
-                        name="active"
-                        type="checkbox"
-                        defaultChecked={person.active}
-                    />
+                <Label className="check">
+                    <Checkbox name="active" defaultChecked={person.active} />
                     Account active
-                </label>
+                </Label>
             )}
         </RecordEditor>
+    );
+}
+
+export function DirectorySearch({
+    url,
+    initialSearch = '',
+    role,
+}: {
+    url: string;
+    initialSearch?: string;
+    role?: string;
+}) {
+    const [search, setSearch] = useState(initialSearch);
+    function find(filter?: string) {
+        router.get(
+            url,
+            filter === undefined ? { search } : { role: filter, search },
+            { replace: true },
+        );
+    }
+
+    return (
+        <form
+            className="tools"
+            onSubmit={(e) => {
+                e.preventDefault();
+                find(role);
+            }}
+        >
+            <Label className="search">
+                <Search />
+                <Input
+                    aria-label={
+                        role === undefined ? 'Find a student' : 'Find people'
+                    }
+                    placeholder="Search by name or email"
+                    type="search"
+                    maxLength={100}
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                />
+            </Label>
+            {role !== undefined && (
+                <SelectField
+                    label="Filter by role"
+                    value={role || 'all'}
+                    options={[
+                        { value: 'all', label: 'All roles' },
+                        ...roleOptions,
+                    ]}
+                    onChange={(value) => find(value === 'all' ? '' : value)}
+                />
+            )}
+            <Button type="submit" variant="outline" className="btn">
+                Search
+            </Button>
+            {(initialSearch || role) && (
+                <Link href={url} className="text-link">
+                    Clear
+                </Link>
+            )}
+        </form>
+    );
+}
+
+export function DirectoryPagination({ people }: { people: Directory }) {
+    return (
+        <div className="row">
+            <span>
+                {people.from ?? 0}–{people.to ?? 0} of {people.total}
+            </span>
+            <div className="actions">
+                {people.prev_page_url && (
+                    <Button asChild variant="outline" className="btn">
+                        <Link href={people.prev_page_url}>
+                            <ArrowLeft />
+                            Previous
+                        </Link>
+                    </Button>
+                )}
+                {people.next_page_url && (
+                    <Button asChild variant="outline" className="btn">
+                        <Link href={people.next_page_url}>
+                            Next
+                            <ArrowRight />
+                        </Link>
+                    </Button>
+                )}
+            </div>
+        </div>
     );
 }
 
@@ -76,10 +172,6 @@ export function People({
     filters: Portal['filters'];
     id: number;
 }) {
-    const [search, setSearch] = useState(filters.search ?? '');
-    function find(role: string) {
-        router.get('/people', { role, search }, { replace: true });
-    }
     return (
         <>
             <Title title="People" detail="Manage school accounts and access.">
@@ -97,8 +189,8 @@ export function People({
                 >
                     <p>
                         Use a CSV with up to 500 accounts, under 1 MB. Each row
-                        needs a name, school email, role (student, teacher or
-                        admin) and a unique temporary password.
+                        needs a name, school email, role (student, parent,
+                        teacher or admin) and a unique temporary password.
                     </p>
                     <a
                         className="text-link"
@@ -107,114 +199,77 @@ export function People({
                     >
                         Download CSV template
                     </a>
-                    <label>
+                    <Label>
                         Choose CSV file
-                        <input type="file" accept=".csv" name="file" required />
-                    </label>
+                        <Input type="file" accept=".csv" name="file" required />
+                    </Label>
                     <small>
                         Keep this file private and remove it after importing.
                     </small>
                 </Editor>
                 <PersonEditor />
             </Title>
-            <div className="panel">
-                <form
-                    className="tools"
-                    onSubmit={(e) => {
-                        e.preventDefault();
-                        find(filters.role ?? '');
-                    }}
-                >
-                    <label className="search">
-                        <Search />
-                        <input
-                            aria-label="Find people"
-                            placeholder="Search by name or email"
-                            type="search"
-                            maxLength={100}
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                        />
-                    </label>
-                    <select
-                        aria-label="Filter by role"
-                        value={filters.role ?? ''}
-                        onChange={(e) => find(e.target.value)}
-                    >
-                        <option value="">All roles</option>
-                        <RoleOptions />
-                    </select>
-                    <button className="btn">Search</button>
-                    {(filters.search || filters.role) && (
-                        <Link href="/people" className="text-link">
-                            Clear
-                        </Link>
-                    )}
-                </form>
-                <div className="scroll">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Name</th>
-                                <th>Email</th>
-                                <th>Role</th>
-                                <th>Status</th>
-                                <th aria-label="Actions" />
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {people.data.map((p) => (
-                                <tr key={p.id}>
-                                    <td>
-                                        <strong>{p.name}</strong>
-                                    </td>
-                                    <td>{p.email}</td>
-                                    <td>{roles[p.role]}</td>
-                                    <td>
-                                        <span
-                                            className={
-                                                p.active
-                                                    ? 'status'
-                                                    : 'status inactive'
-                                            }
-                                        >
-                                            {p.active ? 'Active' : 'Inactive'}
-                                        </span>
-                                    </td>
-                                    <td>
+            <Card className="panel">
+                <DirectorySearch
+                    url="/people"
+                    initialSearch={filters.search}
+                    role={filters.role ?? ''}
+                />
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Name</TableHead>
+                            <TableHead>Email</TableHead>
+                            <TableHead>Role</TableHead>
+                            <TableHead>Status</TableHead>
+                            <TableHead aria-label="Actions" />
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {people.data.map((p) => (
+                            <TableRow key={p.id}>
+                                <TableCell>
+                                    <strong>{p.name}</strong>
+                                </TableCell>
+                                <TableCell>{p.email}</TableCell>
+                                <TableCell>{roles[p.role]}</TableCell>
+                                <TableCell>
+                                    <Badge
+                                        className={
+                                            p.active
+                                                ? 'status'
+                                                : 'status inactive'
+                                        }
+                                    >
+                                        {p.active ? 'Active' : 'Inactive'}
+                                    </Badge>
+                                </TableCell>
+                                <TableCell>
+                                    <div className="actions end">
+                                        {p.role === 'parent' && (
+                                            <Link
+                                                href={`/people/${p.id}/children`}
+                                                className="text-link"
+                                                aria-label={`Children of ${p.name}`}
+                                            >
+                                                Children
+                                            </Link>
+                                        )}
                                         <PersonEditor
                                             person={p}
                                             self={p.id === id}
                                         />
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+                                    </div>
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
                 {!people.data.length && (
                     <Empty>No accounts found. Try a different search.</Empty>
                 )}
-                <div className="row">
-                    <span>
-                        {people.from ?? 0}–{people.to ?? 0} of {people.total}
-                    </span>
-                    <div className="actions">
-                        {people.prev_page_url && (
-                            <Link className="btn" href={people.prev_page_url}>
-                                <ArrowLeft />
-                                Previous
-                            </Link>
-                        )}
-                        {people.next_page_url && (
-                            <Link className="btn" href={people.next_page_url}>
-                                Next
-                                <ArrowRight />
-                            </Link>
-                        )}
-                    </div>
-                </div>
-            </div>
+                <DirectoryPagination people={people} />
+            </Card>
         </>
     );
 }

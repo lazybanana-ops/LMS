@@ -7,6 +7,7 @@ use App\Models\GradingPeriod;
 use App\Models\School;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class AcademicCalendarController extends SchoolWriteController
@@ -54,6 +55,9 @@ class AcademicCalendarController extends SchoolWriteController
 
             if ($year->gradingPeriods()->exists() || $year->sections()->exists()) {
                 throw ValidationException::withMessages(['year' => 'Remove sections and grading periods before deleting this year.']);
+            }
+            if (DB::table('competency_progress')->where('academic_year_id', $year->id)->exists()) {
+                throw ValidationException::withMessages(['year' => 'Keep this school year because it contains student progress.']);
             }
             $year->delete();
 

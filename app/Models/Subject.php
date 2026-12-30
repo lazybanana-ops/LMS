@@ -29,6 +29,6 @@ class Subject extends Model
     /** @return HasMany<Competency, $this> */
     public function competencies(): HasMany
     {
-        return $this->hasMany(Competency::class);
+        return $this->hasMany(Competency::class)->orderBy('position')->orderBy('id');
     }
 }

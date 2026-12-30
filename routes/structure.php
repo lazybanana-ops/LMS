@@ -22,6 +22,7 @@ Route::put('sections/{id}/roster', [SectionController::class, 'updateRoster'])->
 
 Route::post('subjects', [SubjectController::class, 'saveSubject'])->name('subjects.store');
 Route::put('subjects/{id}', [SubjectController::class, 'saveSubject'])->whereNumber('id')->name('subjects.update');
+Route::patch('subjects/{subject}/sequence', [SubjectController::class, 'saveSequence'])->whereNumber('subject')->name('subjects.sequence');
 Route::delete('subjects/{id}', [SubjectController::class, 'deleteSubject'])->whereNumber('id')->name('subjects.destroy');
 Route::post('competencies', [SubjectController::class, 'saveCompetency'])->name('competencies.store');
 Route::put('competencies/{id}', [SubjectController::class, 'saveCompetency'])->whereNumber('id')->name('competencies.update');

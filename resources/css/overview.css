@@ -1,0 +1,408 @@
+/* The two columns have independent row heights. */
+.overview-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.62fr) minmax(314px, 1fr);
+    gap: var(--gap);
+    margin-bottom: var(--gap);
+}
+.report-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
+    min-width: 0;
+}
+.summary-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--gap);
+}
+.summary-card,
+.report {
+    background: var(--paper);
+    border-radius: var(--radius-panel);
+    padding: clamp(18px, 1.65vw, 26px);
+}
+.summary-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: clamp(148px, 18vh, 188px);
+    transition: box-shadow 0.18s;
+}
+.summary-card:hover {
+    box-shadow: 0 6px 18px #36358b12;
+}
+.summary-card > div,
+.report > header,
+.period-row,
+.distribution li,
+.chart-key,
+.chart-key span {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.summary-card > div:first-child,
+.report > header,
+.period-row {
+    justify-content: space-between;
+}
+.summary-card > div:first-child {
+    margin-bottom: auto;
+}
+.summary-card > div:first-child > span {
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    border-radius: 14px;
+    background: var(--sidebar);
+}
+.campus .summary-card span svg {
+    width: 21px;
+    height: 21px;
+}
+.summary-card > div:first-child > svg {
+    opacity: 0.7;
+}
+.summary-card h2 {
+    font-weight: 550;
+    font-size: 15px;
+    margin: 16px 0 3px;
+}
+.summary-card strong,
+.distribution .donut strong {
+    font-size: clamp(26px, 2.25vw, 36px);
+    line-height: 1.1;
+    font-weight: 660;
+    letter-spacing: -0.035em;
+}
+.campus .summary-card small {
+    line-height: 1.25;
+    max-width: 9ch;
+}
+.summary-card:first-child {
+    background: linear-gradient(125deg, #4247e8, #535af8);
+    color: white;
+}
+.campus .summary-card:first-child :is(small, strong) {
+    color: white;
+}
+.summary-card:first-child > div:first-child > span {
+    background: white;
+    color: #1d2030;
+}
+.report {
+    min-width: 0;
+}
+.report > header {
+    align-items: flex-start;
+}
+.report h2 {
+    font-size: clamp(17px, 1.42vw, 21px);
+    font-weight: 650;
+    letter-spacing: -0.025em;
+    line-height: 1.3;
+}
+.report header p {
+    font-size: 13px;
+}
+.report header .icon,
+.report [data-slot='select-trigger'] {
+    background: var(--sidebar);
+    border-radius: 12px;
+    flex: none;
+}
+.report [data-slot='select-trigger'] {
+    font-size: 13px;
+    padding: 9px 10px;
+    border: 0;
+    box-shadow: none;
+    color: var(--ink);
+}
+/* Grade comparison */
+.grade-chart,
+.periods {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+.chart-key {
+    margin: 24px 0 8px;
+    gap: 18px;
+    flex-wrap: wrap;
+}
+.chart-key span {
+    font-size: 12px;
+    color: var(--soft);
+    gap: 7px;
+}
+.chart-key span:before,
+.distribution i {
+    content: '';
+    width: 10px;
+    height: 10px;
+    background: var(--indigo);
+    border-radius: 50%;
+}
+.grade-chart {
+    --average: #d8d8e3;
+}
+.dark .grade-chart {
+    --average: #465474;
+}
+.chart-key span:first-child:before,
+.bar.baseline {
+    background: var(--average);
+}
+.plot {
+    flex: 1;
+    position: relative;
+    display: flex;
+    min-height: 168px;
+    margin: 26px 0 36px 38px;
+}
+.gridline {
+    position: absolute;
+    width: 100%;
+    border-top: 1px dashed var(--line);
+    pointer-events: none;
+}
+.gridline i {
+    position: absolute;
+    right: calc(100% + 12px);
+    top: -10px;
+    color: var(--soft);
+    font-size: 12px;
+    font-style: normal;
+}
+.bar-pair {
+    flex: 1;
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: end;
+    gap: 5%;
+}
+.bar {
+    width: 31%;
+    max-width: 32px;
+    border-radius: 30px;
+    background: var(--indigo);
+    transition: height 0.25s ease-out;
+}
+.bar-pair:is(:hover, :focus-visible) .count {
+    background: #3334c8;
+}
+.axis-label,
+.bar-hint {
+    position: absolute;
+    font-size: 12px;
+    white-space: nowrap;
+}
+.axis-label {
+    top: calc(100% + 12px);
+    color: var(--soft);
+}
+.bar-hint {
+    visibility: hidden;
+    pointer-events: none;
+    z-index: 1;
+    background: #191a21;
+    color: white;
+    border-radius: 12px;
+    padding: 8px 12px;
+    margin-bottom: 6px;
+}
+.bar-pair:is(:hover, :focus-visible) .bar-hint {
+    visibility: visible;
+}
+.bar-pair:last-child .bar-hint {
+    right: 0;
+}
+.bar-pair:first-of-type .bar-hint {
+    left: 0;
+}
+/* Student distribution and academic calendar */
+.donut {
+    position: relative;
+    display: grid;
+    place-items: center;
+    margin: 15px auto 20px;
+    max-width: clamp(155px, 21vh, 220px);
+}
+.donut svg {
+    width: 100%;
+    grid-area: 1/1;
+}
+.donut div {
+    grid-area: 1/1;
+    text-align: center;
+}
+.donut small {
+    margin-top: 4px;
+}
+.distribution ul {
+    display: grid;
+    gap: 11px;
+}
+.distribution li {
+    font-size: 14px;
+    font-weight: 500;
+}
+.distribution li strong {
+    margin-left: auto;
+}
+.distribution li span {
+    padding: 3px 7px;
+    font-size: 12px;
+    text-align: center;
+    border-radius: 9px;
+    min-width: 48px;
+    background: var(--tint);
+    color: var(--blue);
+}
+.periods header {
+    margin-bottom: 12px;
+}
+.period-row {
+    padding: 10px 0;
+    flex: 1;
+}
+.period-row:last-child {
+    padding-bottom: 0;
+}
+.period-row + .period-row {
+    border-top: 1px solid var(--line);
+}
+.period-row small {
+    margin-top: 2px;
+}
+/* Keep both charts readable alongside the summary on short screens. */
+@media (min-width: 781px) and (max-height: 860px) {
+    .summary-card,
+    .report {
+        padding: 16px;
+    }
+    .summary-card {
+        min-height: 18vh;
+    }
+    .summary-card > div:first-child > span {
+        width: 36px;
+        height: 36px;
+    }
+    .summary-card h2 {
+        margin-top: 8px;
+    }
+    .plot {
+        min-height: 135px;
+        margin-block: 20px 32px;
+    }
+    .chart-key {
+        margin: 16px 0 4px;
+    }
+    .donut {
+        max-width: clamp(126px, 18vh, 154px);
+        margin-block: 8px 10px;
+    }
+    .distribution ul {
+        gap: 6px;
+    }
+    .periods header {
+        margin-bottom: 6px;
+    }
+    .period-row {
+        padding-block: 5px;
+    }
+}
+@media (max-width: 1100px) {
+    .overview-grid {
+        grid-template-columns: minmax(0, 1.5fr) minmax(285px, 1fr);
+    }
+    .axis-label {
+        font-size: 11px;
+    }
+}
+@media (max-width: 780px) {
+    .overview-grid {
+        grid-template-columns: 1fr;
+    }
+    .distribution {
+        display: grid;
+        grid-template-columns: 1fr 1.3fr;
+        gap: 16px;
+    }
+    .distribution header {
+        grid-column: 1/-1;
+    }
+    .donut {
+        margin: auto;
+        width: 100%;
+    }
+    .distribution ul {
+        align-self: center;
+    }
+}
+@media (max-width: 520px) {
+    .summary-card {
+        padding: 15px;
+        min-height: 142px;
+    }
+    .summary-card > div {
+        gap: 7px;
+    }
+    .campus .summary-card small {
+        font-size: 11px;
+    }
+    .summary-card > div:first-child > span {
+        width: 36px;
+        height: 36px;
+    }
+    .report header p {
+        font-size: 12px;
+    }
+    .plot {
+        margin-left: 24px;
+    }
+    .axis-label {
+        font-size: 10px;
+    }
+    .distribution li {
+        font-size: 12px;
+        gap: 6px;
+    }
+    .distribution li span {
+        min-width: 34px;
+        padding: 3px;
+        font-size: 11px;
+    }
+    .chart-key {
+        margin: 16px 0 3px;
+    }
+}
+@media (max-width: 380px) {
+    .distribution {
+        display: block;
+    }
+    .donut {
+        margin: 12px auto;
+    }
+    .axis-label {
+        white-space: normal;
+        text-align: center;
+    }
+    .plot {
+        margin-bottom: 44px;
+    }
+    .summary-card > div {
+        flex-wrap: wrap;
+    }
+    .grade-chart header {
+        flex-wrap: wrap;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .bar {
+        transition: none;
+    }
+}

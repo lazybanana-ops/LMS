@@ -1,16 +1,19 @@
-import { useState } from 'react';
+import { Card } from '@/components/ui/card';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { ChevronDown } from 'lucide-react';
 import {
-    Empty,
-    Field,
-    Grade,
-    Remove,
-    Title,
-    RecordEditor,
-    GradeOptions,
-} from './forms';
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+} from '@/components/ui/collapsible';
+import { allGrades, SelectField } from './select-field';
+import { Link } from '@inertiajs/react';
+import { useState } from 'react';
+import { Empty, Field, Grade, Remove, Title, RecordEditor } from './forms';
 import type { Competency, Subject } from './types';
 
-function CompetencyEditor({
+export function CompetencyEditor({
     subjectId,
     competency,
 }: {
@@ -25,20 +28,20 @@ function CompetencyEditor({
             secondary
         >
             <input type="hidden" name="subject_id" value={subjectId} />
-            <label>
+            <Label>
                 Learning competency
-                <textarea
+                <Textarea
                     name="description"
                     defaultValue={competency?.description}
                     maxLength={1000}
                     required
                 />
-            </label>
+            </Label>
         </RecordEditor>
     );
 }
 
-function SubjectEditor({
+export function SubjectEditor({
     subject,
     grade,
 }: {
@@ -71,67 +74,79 @@ export function Subjects({
                 title="Subjects"
                 detail="Subjects and learning competencies by grade."
             >
-                <select
-                    value={grade}
-                    aria-label="Grade filter"
-                    onChange={(e) => setGrade(Number(e.target.value))}
-                >
-                    <option value="0">All grades</option>
-                    <GradeOptions />
-                </select>
+                <SelectField
+                    label="Grade filter"
+                    value={grade || 'all'}
+                    options={allGrades}
+                    onChange={(value) =>
+                        setGrade(value === 'all' ? 0 : Number(value))
+                    }
+                />
                 {admin && <SubjectEditor grade={grade || 1} />}
             </Title>
-            <section className="panel">
+            <Card className="panel">
                 {filtered.map((subject) => (
-                    <details key={subject.id}>
-                        <summary>
-                            <strong>{subject.name}</strong> · Grade{' '}
-                            {subject.grade}
+                    <Collapsible key={subject.id}>
+                        <CollapsibleTrigger className="subject-trigger">
+                            <ChevronDown aria-hidden />
                             <span>
+                                <strong>{subject.name}</strong> · Grade{' '}
+                                {subject.grade}
+                            </span>
+                            <small>
                                 {subject.code} · {subject.competencies.length}{' '}
                                 competencies
-                            </span>
-                        </summary>
-                        {admin && (
-                            <div className="row">
-                                <CompetencyEditor subjectId={subject.id} />
-                                <div className="actions">
-                                    <SubjectEditor subject={subject} />
-                                    <Remove
-                                        name={subject.name}
-                                        url={'/subjects/' + subject.id}
-                                    />
-                                </div>
-                            </div>
-                        )}
-                        {subject.competencies.map((competency) => (
-                            <div key={competency.id} className="row">
-                                <span>{competency.description}</span>
-                                {admin && (
+                            </small>
+                        </CollapsibleTrigger>
+                        <CollapsibleContent>
+                            {admin && (
+                                <div className="row">
+                                    <CompetencyEditor subjectId={subject.id} />
                                     <div className="actions">
-                                        <CompetencyEditor
-                                            subjectId={subject.id}
-                                            competency={competency}
-                                        />
+                                        <Link
+                                            className="text-link"
+                                            href={`/learning-maps?grade=${subject.grade}&subject=${subject.id}`}
+                                        >
+                                            Learning map
+                                        </Link>
+                                        <SubjectEditor subject={subject} />
                                         <Remove
-                                            name="competency"
-                                            url={
-                                                '/competencies/' + competency.id
-                                            }
+                                            name={subject.name}
+                                            url={'/subjects/' + subject.id}
                                         />
                                     </div>
-                                )}
-                            </div>
-                        ))}
-                        {!subject.competencies.length && (
-                            <Empty>No competencies added yet.</Empty>
-                        )}
-                    </details>
+                                </div>
+                            )}
+                            {subject.competencies.map((competency) => (
+                                <div key={competency.id} className="row">
+                                    <span>{competency.description}</span>
+                                    {admin && (
+                                        <div className="actions">
+                                            <CompetencyEditor
+                                                subjectId={subject.id}
+                                                competency={competency}
+                                            />
+                                            <Remove
+                                                name="competency"
+                                                url={
+                                                    '/competencies/' +
+                                                    competency.id
+                                                }
+                                            />
+                                        </div>
+                                    )}
+                                </div>
+                            ))}
+                            {!subject.competencies.length && (
+                                <Empty>No competencies added yet.</Empty>
+                            )}
+                        </CollapsibleContent>
+                    </Collapsible>
                 ))}
                 {!filtered.length && (
                     <Empty>No subjects for this selection.</Empty>
                 )}
-            </section>
+            </Card>
         </>
     );
 }

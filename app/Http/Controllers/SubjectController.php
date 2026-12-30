@@ -7,6 +7,7 @@ use App\Models\School;
 use App\Models\Subject;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class SubjectController extends SchoolWriteController
@@ -24,6 +25,9 @@ class SubjectController extends SchoolWriteController
 
             if ($school->subjects()->whereKeyNot($subject->id ?? 0)->where('grade', $data['grade'])->where('code', $data['code'])->exists()) {
                 throw ValidationException::withMessages(['code' => 'This grade already has a subject with that code.']);
+            }
+            if ($subject->exists && $subject->grade !== (int) $data['grade'] && $this->hasProgress($subject)) {
+                throw ValidationException::withMessages(['grade' => 'This subject has student progress. Create a separate subject for another grade.']);
             }
             $school->subjects()->save($subject->fill($data));
 
@@ -44,6 +48,33 @@ class SubjectController extends SchoolWriteController
         });
     }
 
+    public function saveSequence(Request $request, int $subject): RedirectResponse
+    {
+        return $this->changeSchool($request, function (School $school) use ($request, $subject) {
+            $competencies = $school->subjects()->findOrFail($subject)->competencies()->get(['id', 'position']);
+            $data = $request->validate([
+                'competency_ids' => ['present', 'array', 'list'],
+                'competency_ids.*' => ['required', 'integer'],
+            ]);
+            $ids = array_map('intval', $data['competency_ids']);
+
+            // Require a complete permutation, including any goals added since the page loaded.
+            if (count($ids) !== $competencies->count() || array_diff($competencies->modelKeys(), $ids)) {
+                throw ValidationException::withMessages(['competency_ids' => 'Include each goal in this subject exactly once. Refresh the map and try again.']);
+            }
+
+            $order = array_flip($ids);
+            foreach ($competencies as $competency) {
+                $competency->position = $order[$competency->id] + 1;
+                if ($competency->isDirty('position')) {
+                    $competency->save();
+                }
+            }
+
+            return 'Learning map saved.';
+        });
+    }
+
     public function saveCompetency(Request $request, ?int $id = null): RedirectResponse
     {
         return $this->changeSchool($request, function (School $school) use ($request, $id) {
@@ -52,8 +83,16 @@ class SubjectController extends SchoolWriteController
                 'subject_id' => ['required', 'integer'],
                 'description' => ['required', 'string', 'max:1000'],
             ]);
-            if (! $school->subjects()->whereKey($data['subject_id'])->exists()) {
+            $subject = $school->subjects()->whereKey($data['subject_id'])->first();
+            if (! $subject) {
                 throw ValidationException::withMessages(['subject_id' => 'Choose a subject at this school.']);
+            }
+
+            if (! $competency->exists || $competency->subject_id !== $subject->id) {
+                if ($competency->exists) {
+                    $this->removeFromSequence($competency);
+                }
+                $competency->position = (int) $subject->competencies()->max('position') + 1;
             }
 
             $competency->fill($data)->save();
@@ -65,9 +104,31 @@ class SubjectController extends SchoolWriteController
     public function deleteCompetency(Request $request, int $id): RedirectResponse
     {
         return $this->changeSchool($request, function (School $school) use ($id) {
-            $school->competencies()->findOrFail($id)->delete();
+            $competency = $school->competencies()->findOrFail($id);
+            $this->removeFromSequence($competency, deleting: true);
+            $competency->delete();
 
             return 'Competency deleted.';
         });
+    }
+
+    private function removeFromSequence(Competency $competency, bool $deleting = false): void
+    {
+        if ($this->hasProgress($competency)) {
+            $field = $deleting ? 'competency' : 'subject_id';
+            throw ValidationException::withMessages([$field => 'A goal with student progress cannot be moved to another subject or deleted.']);
+        }
+
+        Competency::where('subject_id', $competency->subject_id)
+            ->where('position', '>', $competency->position)->decrement('position');
+    }
+
+    private function hasProgress(Subject|Competency $record): bool
+    {
+        $ids = $record instanceof Subject
+            ? $record->competencies()->reorder()->select('id')
+            : [$record->id];
+
+        return DB::table('competency_progress')->whereIn('competency_id', $ids)->exists();
     }
 }

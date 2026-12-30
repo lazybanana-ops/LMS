@@ -1,4 +1,6 @@
-export type Role = 'admin' | 'teacher' | 'student';
+import type { FamilyDirectory } from './families';
+
+export type Role = 'admin' | 'teacher' | 'student' | 'parent';
 export type Member = { id: number; name: string; active: boolean };
 export type Person = Member & { role: Role; email: string };
 export type School = { name: string; address: string | null; timezone: string };
@@ -34,7 +36,31 @@ export type Directory = {
     prev_page_url: string | null;
     next_page_url: string | null;
 };
+export const stages = {
+    not_started: 'Not started',
+    practicing: 'Practicing',
+    mastered: 'Mastered',
+};
+export type Stage = keyof typeof stages;
+type Learner = Pick<Member, 'id' | 'name'>;
+type ClassOption = Pick<Section, 'id' | 'grade' | 'name'>;
+export type Learning = {
+    year: Pick<Year, 'id' | 'name'> | null;
+    periods: Period[];
+    schedule: Record<number, number | undefined>;
+    progress: Record<number, Stage | undefined>;
+    subjects: Subject[];
+    grade?: number;
+    sections?: ClassOption[];
+    section?: ClassOption | null;
+    students?: Learner[];
+    student?: Learner | null;
+    teachers?: string[];
+};
+
 export type Portal = {
+    family?: FamilyDirectory;
+    learning?: Learning;
     screen: string;
     school: School | null;
     success?: string;
@@ -53,6 +79,7 @@ export const roles = {
     admin: 'Administrator',
     teacher: 'Teacher',
     student: 'Student',
+    parent: 'Parent',
 };
 export const date = (value: string) =>
     new Date(value + 'T12:00:00').toLocaleDateString('en-US', {
