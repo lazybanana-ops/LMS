@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Learning\LearningMaps;
+use App\Learning\StudentPet;
 use App\Models\School;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -11,7 +12,7 @@ use Illuminate\Validation\Rule;
 
 class ProgressController extends SchoolWriteController
 {
-    public function __invoke(Request $request, LearningMaps $maps): RedirectResponse
+    public function __invoke(Request $request, LearningMaps $maps, StudentPet $pet): RedirectResponse
     {
         $teacher = $request->user();
         abort_unless($teacher->role === 'teacher' && $teacher->school_id && $teacher->active, 403);
@@ -22,7 +23,7 @@ class ProgressController extends SchoolWriteController
             'status' => ['required', Rule::in(['not_started', 'practicing', 'mastered'])],
         ]);
 
-        return $this->changeSchool($request, function (School $school) use ($teacher, $maps, $data) {
+        return $this->changeSchool($request, function (School $school) use ($teacher, $maps, $pet, $data) {
             $year = $school->academicYears()->where('is_current', true)->firstOrFail();
             $section = $maps->assignedSections($teacher, $year)->whereKey($data['section_id'])->firstOrFail();
             $student = $section->students()->where('users.school_id', $school->id)
@@ -45,6 +46,9 @@ class ProgressController extends SchoolWriteController
                     ...$key, 'teacher_id' => $teacher->id, 'status' => $data['status'],
                     'created_at' => now(), 'updated_at' => now(),
                 ], array_keys($key), ['status', 'teacher_id', 'updated_at']);
+                if ($data['status'] === 'mastered') {
+                    $pet->award($student, 'goal', $year->id, $goal->id);
+                }
             }
 
             return 'Progress saved.';

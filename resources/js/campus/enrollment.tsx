@@ -1,13 +1,18 @@
-import { Card } from '@/components/ui/card';
+import { Report } from './report';
 import { SelectField } from './select-field';
 import { Link } from '@inertiajs/react';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, ChartColumn, ChartPie } from 'lucide-react';
 import { useState } from 'react';
 import { Empty } from './forms';
 import { grades } from './types';
 import type { Section } from './types';
 
-type GradeTotal = { grade: number; students: number; sections: number };
+export type GradeTotal = {
+    grade: number;
+    students: number;
+    sections: number;
+    teachers: number;
+};
 
 export function totalsByGrade(sections: Section[]): GradeTotal[] {
     return grades.map((grade) => {
@@ -19,6 +24,11 @@ export function totalsByGrade(sections: Section[]): GradeTotal[] {
                 0,
             ),
             sections: classes.length,
+            teachers: new Set(
+                classes.flatMap((row) =>
+                    row.teachers.map((teacher) => teacher.id),
+                ),
+            ).size,
         };
     });
 }
@@ -28,12 +38,14 @@ type Metric = 'students' | 'sections';
 function GradeBars({
     grade,
     count,
+    peak,
     metric,
     average,
     upperBound,
 }: {
     grade: number;
     count: number;
+    peak: boolean;
     metric: Metric;
     average: number;
     upperBound: number;
@@ -45,7 +57,7 @@ function GradeBars({
     return (
         <Link
             href={`/sections?grade=${grade}`}
-            className="bar-pair"
+            className={peak ? 'bar-pair peak' : 'bar-pair'}
             aria-label={`Grade ${grade}, ${label}. View sections`}
         >
             <span
@@ -67,20 +79,21 @@ function GradeBars({
 export function GradeChart({ totals }: { totals: GradeTotal[] }) {
     const [metric, setMetric] = useState<Metric>('students');
     const values = totals.map((item) => item[metric]);
-    const average = values.reduce((sum, n) => sum + n, 0) / values.length;
-    const step = Math.max(1, Math.ceil(Math.max(...values) / 4));
+    const total = values.reduce((sum, n) => sum + n, 0);
+    const average = total / values.length;
+    const highest = Math.max(...values);
+    const step = Math.max(1, Math.ceil(highest / 4));
     const upperBound = step * 4;
 
     return (
-        <Card className="report grade-chart">
-            <header>
-                <div>
-                    <h2>
-                        {metric === 'students' ? 'Enrollment' : 'Sections'} by
-                        grade
-                    </h2>
-                    <p>Compared with the grade average</p>
-                </div>
+        <Report
+            className="grade-chart"
+            title={
+                metric === 'students'
+                    ? 'Enrollment by grade'
+                    : 'Sections by grade'
+            }
+            action={
                 <SelectField
                     label="Chart measure"
                     value={metric}
@@ -94,15 +107,21 @@ export function GradeChart({ totals }: { totals: GradeTotal[] }) {
                         )
                     }
                 />
-            </header>
+            }
+        >
             {average === 0 ? (
-                <Empty>No {metric} recorded this year.</Empty>
+                <Empty icon={ChartColumn}>
+                    No {metric} recorded this year.
+                </Empty>
             ) : (
                 <>
                     <div className="chart-key">
-                        <span>Average ({Number(average.toFixed(1))})</span>
                         <span>
-                            {metric === 'students' ? 'Students' : 'Sections'}
+                            <strong>{total.toLocaleString()}</strong> {metric}
+                        </span>
+                        <span>
+                            <strong>{Number(average.toFixed(1))}</strong>{' '}
+                            average
                         </span>
                     </div>
                     <div className="plot">
@@ -120,6 +139,10 @@ export function GradeChart({ totals }: { totals: GradeTotal[] }) {
                             <GradeBars
                                 key={item.grade}
                                 grade={item.grade}
+                                peak={
+                                    highest > average &&
+                                    item[metric] === highest
+                                }
                                 count={item[metric]}
                                 metric={metric}
                                 average={average}
@@ -129,14 +152,14 @@ export function GradeChart({ totals }: { totals: GradeTotal[] }) {
                     </div>
                 </>
             )}
-        </Card>
+        </Report>
     );
 }
 
 const bands = [
     { name: 'Grades 1–2', color: 'var(--indigo)' },
-    { name: 'Grades 3–4', color: 'var(--violet)' },
-    { name: 'Grades 5–6', color: 'var(--coral)' },
+    { name: 'Grades 3–4', color: 'var(--chart-2)' },
+    { name: 'Grades 5–6', color: 'var(--success)' },
 ];
 
 export function GradeDistribution({
@@ -147,23 +170,12 @@ export function GradeDistribution({
     year?: string;
 }) {
     const total = totals.reduce((sum, row) => sum + row.students, 0);
-    const groups = bands.map((band, index) => {
-        const count = totals
-            .slice(index * 2, index * 2 + 2)
-            .reduce((sum, row) => sum + row.students, 0);
-        return { ...band, count, percent: total ? (count / total) * 100 : 0 };
-    });
     return (
-        <Card className="report distribution">
-            <header>
-                <div>
-                    <h2>Student distribution</h2>
-                    <p>
-                        {year
-                            ? 'Academic year ' + year
-                            : 'No academic year set'}
-                    </p>
-                </div>
+        <Report
+            className="distribution"
+            title="Student distribution"
+            detail={year ? 'Academic year ' + year : 'No academic year set'}
+            action={
                 <Link
                     className="icon"
                     href="/sections"
@@ -171,7 +183,32 @@ export function GradeDistribution({
                 >
                     <ArrowUpRight />
                 </Link>
-            </header>
+            }
+        >
+            {total === 0 ? (
+                <Empty icon={ChartPie}>No students enrolled yet.</Empty>
+            ) : (
+                <DistributionChart totals={totals} total={total} />
+            )}
+        </Report>
+    );
+}
+
+function DistributionChart({
+    totals,
+    total,
+}: {
+    totals: GradeTotal[];
+    total: number;
+}) {
+    const groups = bands.map((band, index) => {
+        const count = totals
+            .slice(index * 2, index * 2 + 2)
+            .reduce((sum, row) => sum + row.students, 0);
+        return { ...band, count, percent: (count / total) * 100 };
+    });
+    return (
+        <>
             <div className="donut">
                 <svg
                     viewBox="0 0 120 120"
@@ -214,6 +251,6 @@ export function GradeDistribution({
                     </li>
                 ))}
             </ul>
-        </Card>
+        </>
     );
 }

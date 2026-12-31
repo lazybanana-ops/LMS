@@ -1,7 +1,7 @@
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Link } from '@inertiajs/react';
-import { ArrowLeft, Link2, Unlink } from 'lucide-react';
+import { ArrowLeft, Link2, SearchX, Unlink, UserRoundX } from 'lucide-react';
 import { Editor, Empty, Title } from './forms';
 import { DirectoryPagination, DirectorySearch } from './people';
 import type { Directory, Person } from './types';
@@ -83,7 +83,7 @@ function StudentList({
                 </div>
             ))}
             {!students.data.length && (
-                <Empty>
+                <Empty icon={linked ? Unlink : SearchX}>
                     {students.prev_page_url
                         ? 'No more students on this page.'
                         : empty}
@@ -137,7 +137,7 @@ export function Families({ family }: { family: FamilyDirectory }) {
                     />
                 </Card>
             ) : (
-                <Empty>
+                <Empty icon={UserRoundX}>
                     Reactivate this parent in People before linking another
                     student.
                 </Empty>

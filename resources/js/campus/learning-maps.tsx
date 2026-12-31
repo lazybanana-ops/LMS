@@ -1,7 +1,15 @@
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Card } from '@/components/ui/card';
 import { Link, router, usePage } from '@inertiajs/react';
-import { ArrowRight, BookOpen, GraduationCap, UsersRound } from 'lucide-react';
+import {
+    ArrowRight,
+    BookOpen,
+    CalendarDays,
+    GraduationCap,
+    Route,
+    Unlink,
+    UsersRound,
+} from 'lucide-react';
 import { Empty, Title } from './forms';
 import { gradeOptions, SelectField } from './select-field';
 import { GoalPath } from './goal-path';
@@ -114,11 +122,16 @@ function SubjectList({
                         <div>
                             <strong>{subject.name}</strong>
                             <small>
-                                {!goals.length
-                                    ? 'No goals yet'
-                                    : student
-                                      ? done + ' of ' + count + ' mastered'
-                                      : count}
+                                {!goals.length ? (
+                                    <span className="empty-inline">
+                                        <Route aria-hidden />
+                                        No goals yet
+                                    </span>
+                                ) : student ? (
+                                    done + ' of ' + count + ' mastered'
+                                ) : (
+                                    count
+                                )}
                             </small>
                         </div>
                         <ArrowRight aria-hidden />
@@ -126,7 +139,9 @@ function SubjectList({
                 );
             })}
             {!subjects.length && (
-                <Empty>No subjects have been added for this grade.</Empty>
+                <Empty icon={BookOpen}>
+                    No subjects have been added for this grade.
+                </Empty>
             )}
         </Card>
     );
@@ -136,7 +151,7 @@ function ClassDetails({ learning }: { learning: Learning }) {
     const { section, teachers = [], year } = learning;
     if (!section)
         return (
-            <Empty>
+            <Empty icon={GraduationCap}>
                 No section assigned for the current school year. Contact the
                 school office for help.
             </Empty>
@@ -161,7 +176,7 @@ export function FamilyOverview({ learning }: { learning: Learning }) {
     const { student, section } = learning;
     if (!student)
         return (
-            <Empty>
+            <Empty icon={Unlink}>
                 No children are linked to your account. Ask the school office to
                 link your child.
             </Empty>
@@ -261,6 +276,7 @@ export function LearningMaps({
             </Title>
             {admin && !periods.length && (
                 <p className="map-note">
+                    <CalendarDays aria-hidden />
                     <Link href="/academic-years" className="text-link">
                         Set up the current year and grading periods
                     </Link>{' '}
@@ -269,12 +285,17 @@ export function LearningMaps({
             )}
             {role === 'teacher' && section && !student && (
                 <p className="map-note">
+                    <UsersRound aria-hidden />
                     No active students in this section. You can still review the
                     curriculum.
                 </p>
             )}
             {!admin && !section ? (
-                <Empty>
+                <Empty
+                    icon={
+                        role === 'parent' && !student ? Unlink : GraduationCap
+                    }
+                >
                     {role === 'parent' && !student
                         ? 'Ask the school office to link your child.'
                         : 'No section assigned for the current school year.'}

@@ -6,6 +6,7 @@ use App\Models\School;
 use App\Models\Section;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class SectionController extends SchoolWriteController
@@ -30,6 +31,14 @@ class SectionController extends SchoolWriteController
 
             if ($section->exists && $year->id !== $section->academic_year_id && $this->hasMembers($section)) {
                 throw ValidationException::withMessages(['academic_year_id' => 'Remove the section’s members before changing its year.']);
+            }
+
+            if ($section->exists && ($section->grade !== (int) $data['grade'] || $section->academic_year_id !== $year->id)) {
+                $hasWork = DB::table('class_post_section')->join('class_posts', 'class_posts.id', '=', 'class_post_section.class_post_id')
+                    ->where('school_id', $school->id)->where('section_id', $id)->whereNotNull('subject_id')->exists();
+                if ($hasWork || DB::table('forum_posts')->where('school_id', $school->id)->where('section_id', $id)->exists()) {
+                    throw ValidationException::withMessages(['grade' => 'This section has subject work or discussions. Create a new section for a different grade or year.']);
+                }
             }
 
             $school->sections()->save($section->fill($data));

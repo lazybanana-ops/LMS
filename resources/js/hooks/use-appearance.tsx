@@ -10,7 +10,7 @@ export type UseAppearanceReturn = {
 };
 
 const listeners = new Set<() => void>();
-const defaultAppearance: Appearance = 'light';
+const defaultAppearance: Appearance = 'dark';
 let currentAppearance: Appearance = defaultAppearance;
 
 const prefersDark = (): boolean => {

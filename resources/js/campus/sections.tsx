@@ -1,20 +1,15 @@
-import {
-    Table,
-    TableHeader,
-    TableBody,
-    TableHead,
-    TableRow,
-    TableCell,
-} from '@/components/ui/table';
+import type { GridColDef } from '@mui/x-data-grid';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { DataTable } from './data-table';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { allGrades, SelectField } from './select-field';
 import { Link, usePage } from '@inertiajs/react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Presentation } from 'lucide-react';
 import { useState } from 'react';
 import { Empty, Field, Grade, Remove, Title, RecordEditor } from './forms';
 import type { Section, Year } from './types';
-import { current } from './types';
+import { current, teacherNames } from './types';
 
 function yearOptions(years: Year[]) {
     return years.map(({ id, name }) => ({ value: id, label: name }));
@@ -107,6 +102,7 @@ export function Sections({
             </Title>
             <Card className="panel">
                 <SectionTable
+                    key={year + ':' + grade}
                     sections={filtered}
                     editableYears={admin ? years : undefined}
                 />
@@ -120,67 +116,109 @@ type SectionTableProps = {
     editableYears?: Year[];
 };
 
-export function SectionTable({ sections, editableYears }: SectionTableProps) {
+function SectionActions({
+    section,
+    years,
+}: {
+    section: Section;
+    years?: Year[];
+}) {
+    const url = '/sections/' + section.id;
     return (
-        <>
-            <Table>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Section</TableHead>
-                        <TableHead>Grade</TableHead>
-                        <TableHead>Teachers</TableHead>
-                        <TableHead>Students</TableHead>
-                        <TableHead aria-label="Actions" />
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {sections.map((section) => (
-                        <TableRow key={section.id}>
-                            <TableCell>
-                                <Link
-                                    href={'/sections/' + section.id}
-                                    className="text-link"
-                                >
-                                    {section.name}
-                                </Link>
-                            </TableCell>
-                            <TableCell>Grade {section.grade}</TableCell>
-                            <TableCell>
-                                {section.teachers
-                                    .map((t) => t.name)
-                                    .join(', ') || 'Unassigned'}
-                            </TableCell>
-                            <TableCell>{section.students_count}</TableCell>
-                            <TableCell>
-                                <div className="actions end">
-                                    {editableYears && (
-                                        <>
-                                            <SectionEditor
-                                                years={editableYears}
-                                                item={section}
-                                            />
-                                            <Remove
-                                                url={'/sections/' + section.id}
-                                                name={section.name}
-                                            />
-                                        </>
-                                    )}
-                                    <Link
-                                        className="icon"
-                                        aria-label={'Open ' + section.name}
-                                        href={'/sections/' + section.id}
-                                    >
-                                        <ArrowRight />
-                                    </Link>
-                                </div>
-                            </TableCell>
-                        </TableRow>
-                    ))}
-                </TableBody>
-            </Table>
-            {!sections.length && (
-                <Empty>No sections match this selection.</Empty>
+        <div className="actions end">
+            {years && (
+                <>
+                    <SectionEditor years={years} item={section} />
+                    <Remove url={url} name={section.name} />
+                </>
             )}
-        </>
+            <Link
+                className="icon"
+                aria-label={'Open ' + section.name}
+                href={url}
+            >
+                <ArrowRight />
+            </Link>
+        </div>
+    );
+}
+
+function SectionTable({ sections, editableYears }: SectionTableProps) {
+    const mobile = useIsMobile();
+    const columns: GridColDef<Section>[] = [
+        {
+            field: 'name',
+            headerName: 'Section',
+            flex: 1,
+            minWidth: mobile ? 120 : 150,
+            renderCell: ({ row }) => (
+                <div>
+                    <Link href={'/sections/' + row.id} className="text-link">
+                        {row.name}
+                    </Link>
+                    {mobile && (
+                        <>
+                            <small>
+                                Grade {row.grade} · {row.students_count}{' '}
+                                students
+                            </small>
+                            <small>{teacherNames(row)}</small>
+                        </>
+                    )}
+                </div>
+            ),
+        },
+        {
+            field: 'grade',
+            headerName: 'Grade',
+            width: 116,
+            type: 'number',
+            align: 'left',
+            headerAlign: 'left',
+            valueFormatter: (grade: number) => 'Grade ' + grade,
+        },
+        {
+            field: 'teachers',
+            headerName: 'Teachers',
+            flex: 1.4,
+            minWidth: 165,
+            valueGetter: (_, row) => teacherNames(row),
+        },
+        {
+            field: 'students_count',
+            headerName: 'Students',
+            type: 'number',
+            width: 124,
+        },
+        {
+            field: 'actions',
+            headerName: 'Actions',
+            sortable: false,
+            resizable: false,
+            width: editableYears ? (mobile ? 140 : 175) : 90,
+            align: 'right',
+            headerAlign: 'right',
+            renderCell: ({ row }) => (
+                <SectionActions section={row} years={editableYears} />
+            ),
+        },
+    ];
+
+    return (
+        <DataTable
+            aria-label="Sections"
+            columns={columns}
+            columnVisibilityModel={{
+                grade: !mobile,
+                teachers: !mobile,
+                students_count: !mobile,
+            }}
+            rows={sections}
+            empty={
+                <Empty icon={Presentation}>
+                    No sections match this selection.
+                </Empty>
+            }
+        />
     );
 }

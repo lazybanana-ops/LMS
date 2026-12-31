@@ -51,6 +51,12 @@
 .map-note {
     margin-bottom: var(--gap);
 }
+.map-note > svg {
+    display: inline-block;
+    margin-right: 8px;
+    vertical-align: middle;
+    color: var(--blue);
+}
 .map-subject {
     border-top: 1px solid var(--line);
     padding: 17px 20px;
@@ -75,10 +81,10 @@
 }
 .campus .class-details[data-slot='card'] {
     border: none;
-    color: white;
-    padding: 26px;
+    color: var(--ink);
+    padding: var(--panel-space);
     border-radius: var(--radius-panel);
-    background: #4147dc;
+    background: var(--paper);
 }
 .class-details > svg.lucide,
 .map-start > svg.lucide {
@@ -89,10 +95,10 @@
     margin: 22px 0 5px;
 }
 .campus .class-details p {
-    color: #f2f3ff;
+    color: var(--soft);
 }
 .class-details div {
-    border-top: 1px solid #ffffff4d;
+    border-top: 1px solid var(--line);
     padding-top: 18px;
     margin-top: 24px;
 }
@@ -174,8 +180,8 @@
     border-radius: 8px;
 }
 .goal-period [aria-current] .step-number {
-    background: #464df2;
-    color: white;
+    background: var(--primary);
+    color: var(--primary-foreground);
 }
 .campus .step-label small,
 [data-stage='practicing'] .stage-name {

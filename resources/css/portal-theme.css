@@ -1,0 +1,365 @@
+/* Map the school components to the same tokens as shadcn's portaled controls. */
+.campus,
+.login-screen {
+    --ink: #1c1c24;
+    --soft: #60616e;
+    --line: #e5e6ec;
+    --paper: var(--card);
+    --pale: #f4f5f9;
+    --tint: #e7e9fb;
+    --field: var(--paper);
+    --field-line: #c7cad5;
+    --panel-border: var(--line);
+    --blue: #393ece;
+    --indigo: var(--primary);
+    --violet: #8986fa;
+    --coral: #dd5054;
+    --success: #169462;
+    --success-bg: #e5f7ed;
+    --success-ink: #116645;
+    --gap: clamp(12px, 1vw, 16px);
+    --radius-panel: 14px;
+    --panel-space: clamp(16px, 1.5vw, 22px);
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+    accent-color: var(--primary);
+    caret-color: var(--primary);
+    scrollbar-color: var(--field-line) transparent;
+}
+
+.dark :is(.campus, .login-screen) {
+    --ink: var(--foreground);
+    --soft: var(--muted-foreground);
+    --line: var(--border);
+    --pale: var(--background);
+    --tint: var(--accent);
+    --field: #191719;
+    --field-line: var(--input);
+    --panel-border: transparent;
+    --blue: var(--ring);
+    --violet: #a5a1ac;
+    --coral: #fc827a;
+    --success: #57d488;
+    --success-bg: #19382b;
+    --success-ink: #91e4b5;
+    color-scheme: dark;
+}
+
+:is(.campus, .login-screen) ::selection {
+    background: var(--primary);
+    color: var(--primary-foreground);
+}
+
+:is(.campus, .login-screen) :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+    box-shadow: none;
+}
+
+:is(.campus, .login-screen) svg.lucide {
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+    stroke-width: 1.7;
+}
+
+:is(.campus, .login-screen) button {
+    cursor: pointer;
+}
+
+:is(.campus, .login-screen) button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.campus-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 17px;
+    line-height: 1.25;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+}
+
+.campus-logo svg {
+    flex: none;
+}
+
+.campus-logo span,
+.account > span:last-of-type {
+    min-width: 0;
+}
+
+.campus-logo small,
+.account strong,
+.account small,
+.topbar-location {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    letter-spacing: normal;
+}
+
+/* Portal navigation */
+.shell {
+    display: flex;
+    min-height: 100dvh;
+    background: var(--sidebar);
+}
+
+.campus-sidebar {
+    position: sticky;
+    top: 0;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    width: clamp(198px, 16.4vw, 232px);
+    height: 100dvh;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    padding: 0 7px;
+    background: var(--sidebar);
+}
+
+.brand-home {
+    padding: 9px 5px 13px;
+}
+
+.brand-home .campus-logo {
+    font-size: 16px;
+    gap: 9px;
+}
+
+.brand-home .campus-logo svg {
+    width: 29px;
+    height: 29px;
+}
+
+.brand-home .campus-logo small {
+    font-size: 11px;
+}
+
+.campus-sidebar nav {
+    display: grid;
+    gap: 2px;
+    margin-bottom: 12px;
+}
+
+.campus-sidebar nav > span {
+    margin: 3px 10px 4px;
+    color: var(--soft);
+    font-size: 12px;
+}
+
+.campus-sidebar nav :is(a, button) {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-height: 33px;
+    padding: 6px 10px;
+    border-radius: 9px;
+    color: color-mix(in srgb, var(--ink) 32%, var(--soft));
+    font-size: 14px;
+    transition: background-color 120ms;
+}
+
+.campus-sidebar svg.lucide,
+.topbar > svg.lucide {
+    color: var(--soft);
+    width: 16px;
+    height: 16px;
+}
+
+.campus-sidebar nav :is(a, button):hover {
+    color: var(--ink);
+    background: var(--muted);
+}
+
+.campus-sidebar nav a[aria-current] {
+    background: var(--sidebar-accent);
+    color: var(--ink);
+    font-weight: 600;
+}
+
+.campus-sidebar nav a[aria-current] svg {
+    color: var(--primary);
+    stroke-width: 2;
+}
+
+.campus-sidebar nav a[aria-current] .lucide-house {
+    fill: currentColor;
+}
+
+.account {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-top: auto;
+    padding: 13px 6px;
+    border-top: 1px solid var(--sidebar-border);
+    font-size: 13px;
+}
+
+.account [data-slot='avatar-fallback'] {
+    font-weight: 600;
+    color: var(--blue);
+    background: var(--tint);
+}
+
+.account > svg {
+    margin-left: auto;
+}
+
+.account:hover strong {
+    color: var(--blue);
+}
+
+/* Main workspace */
+.area {
+    flex: 1;
+    min-width: 0;
+    background: var(--pale);
+    border-radius: var(--radius-panel) 0 0 0;
+    --gutter: clamp(20px, 1.75vw, 32px);
+}
+
+.topbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 48px;
+    padding: 6px var(--gutter);
+    border-bottom: 1px solid var(--sidebar-border);
+}
+
+.topbar-location {
+    flex: 1;
+    min-width: 0;
+    margin-left: 8px;
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.round-action {
+    flex: none;
+    background: transparent;
+    color: var(--soft);
+    border-radius: 50%;
+}
+
+.round-action:hover {
+    background: var(--tint);
+    color: var(--ink);
+}
+
+.topbar .people-shortcut {
+    background: var(--sidebar);
+    color: var(--soft);
+    border-color: var(--sidebar-border);
+    border-radius: 100px;
+    margin-right: 6px;
+    font-size: 13px;
+    box-shadow: none;
+}
+
+.topbar .people-shortcut:hover {
+    color: var(--ink);
+    background: var(--tint);
+}
+
+.campus .toggle {
+    display: none;
+}
+
+.area > main {
+    padding: var(--gutter) var(--gutter) 30px;
+}
+
+.page-identity {
+    margin-bottom: 14px;
+}
+
+.campus .page-identity p {
+    margin-top: 2px;
+    font-size: 13px;
+}
+
+@media (max-width: 980px) {
+    .campus-sidebar {
+        position: fixed;
+        inset: 0 auto 0 0;
+        z-index: 52;
+        width: min(265px, 85vw);
+        visibility: hidden;
+        border-radius: 0 var(--radius-panel) var(--radius-panel) 0;
+    }
+
+    .campus-sidebar[data-open='true'] {
+        visibility: visible;
+    }
+
+    .campus-sidebar nav :is(a, button) {
+        min-height: 44px;
+    }
+
+    .campus .shade,
+    .campus .shade:hover {
+        position: fixed;
+        inset: 0;
+        z-index: 51;
+        width: 100%;
+        height: 100%;
+        border-radius: 0;
+        background: rgb(10 8 10 / 55%);
+    }
+
+    .area {
+        border-radius: 0;
+    }
+
+    .topbar > svg.lucide {
+        display: none;
+    }
+
+    .campus .toggle {
+        display: grid;
+    }
+}
+
+@media (max-width: 760px) {
+    .area {
+        --gutter: 14px;
+    }
+
+    .topbar {
+        padding-inline: 8px;
+        gap: 3px;
+    }
+
+    .topbar-location {
+        margin-left: 2px;
+    }
+
+    .topbar .people-shortcut {
+        background: none;
+        border: none;
+        padding: 0;
+        width: 36px;
+        margin-right: 0;
+    }
+
+    .people-shortcut span {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .campus :is(a, button),
+    .login-screen button {
+        transition: none;
+    }
+}

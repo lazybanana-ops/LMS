@@ -1,0 +1,86 @@
+.school-table {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    max-height: max(360px, 67dvh);
+}
+
+.school-table .MuiDataGrid-root {
+    --DataGrid-t-color-background-base: var(--paper);
+    --DataGrid-t-header-background-base: var(--tint);
+    --DataGrid-t-color-border-base: var(--line);
+    --DataGrid-t-color-foreground-base: var(--soft);
+    --DataGrid-t-color-foreground-muted: var(--soft);
+    --DataGrid-t-color-interactive-hover: var(--pale);
+    --DataGrid-t-color-interactive-focus: var(--ring);
+    --DataGrid-t-typography-font-body: 400 14px / 1.45 var(--font-sans);
+    --DataGrid-t-typography-font-family-base: var(--font-sans);
+    border: 0;
+    border-radius: 0;
+    border-top: 1px solid var(--line);
+}
+
+.school-table .MuiDataGrid-columnHeader {
+    color: var(--ink);
+    font-size: 12px;
+}
+
+.school-table .MuiDataGrid-columnHeaderTitle {
+    font-weight: 600;
+}
+
+.school-table .MuiDataGrid-columnHeader--sorted,
+.school-table .MuiDataGrid-sortIcon {
+    color: var(--blue);
+}
+
+.school-table .MuiDataGrid-row .MuiDataGrid-cell {
+    display: flex;
+    align-items: center;
+    min-height: 50px;
+    padding-block: 8px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.school-table :is(.MuiDataGrid-columnHeader, .MuiDataGrid-cell) {
+    padding-inline: var(--panel-space);
+}
+
+.school-table .MuiDataGrid-cell--textRight {
+    justify-content: flex-end;
+}
+
+.school-table
+    :is(
+        .MuiTablePagination-root,
+        .MuiTablePagination-root *,
+        .MuiIconButton-root
+    ) {
+    font-family: inherit;
+    color: inherit;
+}
+
+.school-table .MuiTablePagination-root {
+    font-size: 13px;
+}
+
+.school-table .MuiTablePagination-root button:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+@media (max-width: 767px) {
+    .school-table :is(.MuiDataGrid-columnHeader, .MuiDataGrid-cell) {
+        padding-inline: 12px;
+    }
+    .school-table .MuiTablePagination-toolbar {
+        padding-left: 4px;
+    }
+    .school-table .MuiTablePagination-selectLabel {
+        display: none;
+    }
+    .school-table .MuiTablePagination-root .MuiTablePagination-actions {
+        margin-left: 4px;
+    }
+}

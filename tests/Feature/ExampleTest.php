@@ -30,9 +30,14 @@ class ExampleTest extends TestCase
             $this->get('/people')->assertForbidden();
             $this->get('/sections/'.$other->id)->assertNotFound();
             $this->get('/school')->assertForbidden();
-            $this->get('/subjects')->assertOk()->assertInertia(fn ($page) => $page->has('subjects', 3));
+            $this->get('/subjects')->assertOk()->assertInertia(fn ($page) => $page
+                ->has('subjects', 3)->has('sections', 1)
+                ->where('sections.0.id', $class->id)
+                ->where('sections.0.teachers.0.id', $teacher->id)
+                ->missing('sections.0.students'));
         }
-        $this->get('/sections/'.$class->id)->assertOk()->assertInertia(fn ($page) => $page->missing('section.students')->missing('candidates'));
+        $this->get('/sections/'.$class->id)->assertOk()->assertInertia(fn ($page) => $page
+            ->has('sectionSubjects', 3)->missing('section.students')->missing('candidates'));
         $this->flushSession()->actingAs($teacher)->get('/sections/'.$class->id)->assertOk()->assertInertia(fn ($page) => $page->has('section.students', 12)->missing('candidates'));
         $admin = User::factory()->create(['role' => 'admin', 'school_id' => School::create(['name' => 'Other'])->id]);
         $this->flushSession()->actingAs($admin)->get('/sections/'.$class->id)->assertNotFound();

@@ -1,181 +1,212 @@
-/* The two columns have independent row heights. */
-.overview-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.62fr) minmax(314px, 1fr);
-    gap: var(--gap);
-    margin-bottom: var(--gap);
-}
-.report-stack {
-    display: flex;
-    flex-direction: column;
-    gap: var(--gap);
-    min-width: 0;
-}
+/* Overview layout */
+.overview-grid,
 .summary-cards {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--gap);
 }
+
+.overview-grid {
+    grid-template-columns: minmax(0, 1.7fr) minmax(310px, 1fr);
+}
+
+.campus .overview-grid > .panel {
+    margin-bottom: 0;
+}
+
+.summary-cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-bottom: var(--gap);
+}
+
+.summary-cards > a {
+    min-width: 0;
+    border-radius: var(--radius-panel);
+}
+
 .summary-card,
 .report {
+    min-width: 0;
     background: var(--paper);
+    padding: var(--panel-space);
     border-radius: var(--radius-panel);
-    padding: clamp(18px, 1.65vw, 26px);
+    border: 1px solid var(--panel-border);
 }
-.summary-card {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    min-height: clamp(148px, 18vh, 188px);
-    transition: box-shadow 0.18s;
-}
-.summary-card:hover {
-    box-shadow: 0 6px 18px #36358b12;
-}
-.summary-card > div,
+
 .report > header,
-.period-row,
-.distribution li,
+.summary-card h2,
+.summary-card > div,
+.period-list li,
 .chart-key,
-.chart-key span {
+.chart-key span,
+.distribution li {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 9px;
 }
-.summary-card > div:first-child,
-.report > header,
-.period-row {
+
+.summary-card {
+    height: 100%;
     justify-content: space-between;
+    padding-block: 13px;
+    transition: background-color 140ms;
 }
-.summary-card > div:first-child {
-    margin-bottom: auto;
+
+.summary-cards a:is(:hover, :focus-visible) .summary-card {
+    background: var(--tint);
 }
-.summary-card > div:first-child > span {
-    width: 42px;
-    height: 42px;
-    display: grid;
-    place-items: center;
-    border-radius: 14px;
-    background: var(--sidebar);
-}
-.campus .summary-card span svg {
-    width: 21px;
-    height: 21px;
-}
-.summary-card > div:first-child > svg {
-    opacity: 0.7;
-}
+
 .summary-card h2 {
-    font-weight: 550;
-    font-size: 15px;
-    margin: 16px 0 3px;
+    gap: 7px;
+    margin-bottom: 8px;
+    color: var(--soft);
+    font-weight: 500;
+    font-size: 13px;
 }
+
+.campus .summary-card svg.lucide {
+    width: 15px;
+    height: 15px;
+}
+
+.summary-card h2 svg:last-child {
+    margin-left: auto;
+    opacity: 0;
+}
+
+.summary-cards a:is(:hover, :focus-visible) h2 svg {
+    color: var(--blue);
+    opacity: 1;
+}
+
+.summary-card > div {
+    flex-wrap: wrap;
+    gap: 4px 8px;
+}
+
 .summary-card strong,
-.distribution .donut strong {
-    font-size: clamp(26px, 2.25vw, 36px);
+.chart-key strong,
+.donut strong {
+    font-size: clamp(23px, 1.85vw, 29px);
     line-height: 1.1;
-    font-weight: 660;
-    letter-spacing: -0.035em;
-}
-.campus .summary-card small {
-    line-height: 1.25;
-    max-width: 9ch;
-}
-.summary-card:first-child {
-    background: linear-gradient(125deg, #4247e8, #535af8);
-    color: white;
-}
-.campus .summary-card:first-child :is(small, strong) {
-    color: white;
-}
-.summary-card:first-child > div:first-child > span {
-    background: white;
-    color: #1d2030;
-}
-.report {
-    min-width: 0;
-}
-.report > header {
-    align-items: flex-start;
-}
-.report h2 {
-    font-size: clamp(17px, 1.42vw, 21px);
-    font-weight: 650;
     letter-spacing: -0.025em;
-    line-height: 1.3;
 }
-.report header p {
-    font-size: 13px;
+
+.summary-card small {
+    line-height: 1.2;
 }
-.report header .icon,
-.report [data-slot='select-trigger'] {
-    background: var(--sidebar);
-    border-radius: 12px;
-    flex: none;
-}
-.report [data-slot='select-trigger'] {
-    font-size: 13px;
-    padding: 9px 10px;
-    border: 0;
-    box-shadow: none;
-    color: var(--ink);
-}
-/* Grade comparison */
-.grade-chart,
-.periods {
-    flex: 1;
+
+.grade-preview {
+    margin-left: auto;
     display: flex;
-    flex-direction: column;
+    align-items: end;
+    gap: 3px;
+    height: 23px;
 }
-.chart-key {
-    margin: 24px 0 8px;
-    gap: 18px;
+
+.grade-preview span {
+    width: clamp(4px, 0.42vw, 7px);
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--soft) 60%, transparent);
+}
+
+.summary-card[data-tone='amber'] .grade-preview span {
+    background: var(--primary);
+}
+
+.summary-card[data-tone='green'] .grade-preview span {
+    background: var(--success);
+}
+
+/* Shared report headers */
+.report > header {
+    justify-content: space-between;
     flex-wrap: wrap;
 }
-.chart-key span {
+
+.report h2 {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+.report header p {
     font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.report [data-slot='select-trigger'] {
+    font-size: 13px;
+    min-height: 32px;
+    height: auto;
+    padding: 6px 10px;
+    background: var(--tint);
+    border: none;
+    border-radius: 10px;
+    box-shadow: none;
+}
+
+.report > .empty {
+    flex: 1;
+}
+
+/* Enrollment comparison */
+.grade-chart {
+    --average: color-mix(in srgb, var(--ink) 20%, var(--paper));
+    --measured: color-mix(in srgb, var(--ink) 52%, var(--paper));
+    min-height: clamp(320px, 25vw, 390px);
+}
+
+.chart-key {
+    margin-top: 12px;
+    gap: 22px;
+    flex-wrap: wrap;
+}
+
+.chart-key span {
     color: var(--soft);
+    font-size: 13px;
     gap: 7px;
 }
-.chart-key span:before,
+
+.chart-key span::before,
 .distribution i {
     content: '';
     width: 10px;
     height: 10px;
-    background: var(--indigo);
-    border-radius: 50%;
+    flex: none;
+    border-radius: 3px;
+    background: var(--measured);
 }
-.grade-chart {
-    --average: #d8d8e3;
-}
-.dark .grade-chart {
-    --average: #465474;
-}
-.chart-key span:first-child:before,
+
+.chart-key span:last-child::before,
 .bar.baseline {
     background: var(--average);
 }
+
 .plot {
     flex: 1;
     position: relative;
     display: flex;
-    min-height: 168px;
-    margin: 26px 0 36px 38px;
+    min-height: 160px;
+    margin: 28px 0 30px 36px;
 }
+
 .gridline {
     position: absolute;
     width: 100%;
-    border-top: 1px dashed var(--line);
+    border-top: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
     pointer-events: none;
 }
+
 .gridline i {
     position: absolute;
-    right: calc(100% + 12px);
-    top: -10px;
+    right: calc(100% + 10px);
+    top: -9px;
     color: var(--soft);
     font-size: 12px;
     font-style: normal;
 }
+
 .bar-pair {
     flex: 1;
     position: relative;
@@ -183,226 +214,299 @@
     justify-content: center;
     align-items: end;
     gap: 5%;
+    border-radius: 4px;
 }
+
 .bar {
-    width: 31%;
-    max-width: 32px;
-    border-radius: 30px;
-    background: var(--indigo);
-    transition: height 0.25s ease-out;
+    width: 34%;
+    max-width: 44px;
+    border-radius: 5px 5px 1px 1px;
+    background: var(--measured);
+    transition:
+        height 200ms ease-out,
+        background-color 120ms;
 }
-.bar-pair:is(:hover, :focus-visible) .count {
-    background: #3334c8;
+
+.bar-pair:is(:hover, :focus-visible) .count,
+.plot:not(:has(.bar-pair:is(:hover, :focus-visible))) .peak .count {
+    background: var(--primary);
 }
+
 .axis-label,
 .bar-hint {
     position: absolute;
     font-size: 12px;
     white-space: nowrap;
 }
+
 .axis-label {
-    top: calc(100% + 12px);
+    top: calc(100% + 10px);
     color: var(--soft);
 }
+
 .bar-hint {
     visibility: hidden;
     pointer-events: none;
     z-index: 1;
-    background: #191a21;
-    color: white;
-    border-radius: 12px;
-    padding: 8px 12px;
-    margin-bottom: 6px;
+    background: var(--ink);
+    color: var(--paper);
+    border-radius: 7px;
+    padding: 6px 10px;
+    margin-bottom: 5px;
 }
+
 .bar-pair:is(:hover, :focus-visible) .bar-hint {
     visibility: visible;
 }
+
 .bar-pair:last-child .bar-hint {
     right: 0;
 }
+
 .bar-pair:first-of-type .bar-hint {
     left: 0;
 }
-/* Student distribution and academic calendar */
+
+/* Grading periods */
+.period-list {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    margin-top: 10px;
+    max-height: 340px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+.period-list li {
+    padding: 10px 0;
+    flex: 1;
+    gap: 12px;
+    overflow-wrap: anywhere;
+}
+
+.period-list li + li {
+    border-top: 1px solid var(--line);
+}
+
+.period-list li:last-child {
+    padding-bottom: 0;
+}
+
+.campus .period-list svg.lucide {
+    width: 32px;
+    height: 32px;
+    padding: 7px;
+    color: var(--soft);
+    background: var(--tint);
+    border-radius: 50%;
+}
+
+.campus .period-list [aria-current] svg.lucide {
+    background: color-mix(in srgb, var(--primary) 13%, var(--paper));
+    color: var(--blue);
+}
+
+.period-list li > div {
+    min-width: 0;
+}
+
+.period-list small {
+    text-wrap: balance;
+}
+
+.period-list .status {
+    margin-left: auto;
+    font-size: 11px;
+    padding: 3px 8px;
+}
+
+/* Student distribution */
 .donut {
-    position: relative;
     display: grid;
     place-items: center;
-    margin: 15px auto 20px;
-    max-width: clamp(155px, 21vh, 220px);
+    width: min(100%, 172px);
+    margin: auto;
+    padding-block: 14px;
 }
-.donut svg {
-    width: 100%;
-    grid-area: 1/1;
-}
+
+.donut svg,
 .donut div {
-    grid-area: 1/1;
+    grid-area: 1 / 1;
     text-align: center;
+    width: 100%;
 }
-.donut small {
-    margin-top: 4px;
-}
-.distribution ul {
-    display: grid;
-    gap: 11px;
-}
+
 .distribution li {
-    font-size: 14px;
-    font-weight: 500;
+    padding-block: 10px;
+    font-size: 13px;
 }
+
+.distribution li + li {
+    border-top: 1px solid var(--line);
+}
+
 .distribution li strong {
     margin-left: auto;
 }
+
 .distribution li span {
-    padding: 3px 7px;
-    font-size: 12px;
-    text-align: center;
-    border-radius: 9px;
-    min-width: 48px;
-    background: var(--tint);
+    color: var(--soft);
+    width: 4ch;
+    text-align: right;
+}
+
+.campus .overview-sections .row.text-link {
+    display: flex;
+    justify-content: flex-start;
     color: var(--blue);
 }
-.periods header {
-    margin-bottom: 12px;
+
+.overview-sections .actions {
+    gap: 6px;
 }
-.period-row {
-    padding: 10px 0;
-    flex: 1;
+
+.overview-sections .actions .btn {
+    padding-inline: 10px;
+    min-height: 32px;
+    height: auto;
 }
-.period-row:last-child {
-    padding-bottom: 0;
+
+.campus .overview-sections :is(th, td) {
+    padding-inline: 8px;
 }
-.period-row + .period-row {
-    border-top: 1px solid var(--line);
+
+.campus .overview-sections :is(th, td):first-child {
+    padding-left: var(--panel-space);
 }
-.period-row small {
-    margin-top: 2px;
+
+.campus .overview-sections :is(th, td):last-child {
+    padding-right: var(--panel-space);
 }
-/* Keep both charts readable alongside the summary on short screens. */
-@media (min-width: 781px) and (max-height: 860px) {
-    .summary-card,
-    .report {
-        padding: 16px;
-    }
-    .summary-card {
-        min-height: 18vh;
-    }
-    .summary-card > div:first-child > span {
-        width: 36px;
-        height: 36px;
-    }
-    .summary-card h2 {
-        margin-top: 8px;
-    }
-    .plot {
-        min-height: 135px;
-        margin-block: 20px 32px;
-    }
-    .chart-key {
-        margin: 16px 0 4px;
-    }
-    .donut {
-        max-width: clamp(126px, 18vh, 154px);
-        margin-block: 8px 10px;
-    }
-    .distribution ul {
-        gap: 6px;
-    }
-    .periods header {
-        margin-bottom: 6px;
-    }
-    .period-row {
-        padding-block: 5px;
-    }
-}
-@media (max-width: 1100px) {
+
+@media (max-width: 1180px) {
     .overview-grid {
-        grid-template-columns: minmax(0, 1.5fr) minmax(285px, 1fr);
+        grid-template-columns: minmax(0, 1.5fr) minmax(292px, 1fr);
     }
-    .axis-label {
+
+    .grade-preview {
+        display: none;
+    }
+    .period-list li {
+        gap: 8px;
+    }
+    .campus .period-list small {
         font-size: 11px;
     }
 }
-@media (max-width: 780px) {
+
+@media (max-width: 800px) {
     .overview-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
-    .distribution {
+
+    .summary-cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .campus .period-list small {
+        font-size: 12px;
+    }
+
+    .overview-grid .distribution {
         display: grid;
-        grid-template-columns: 1fr 1.3fr;
-        gap: 16px;
+        grid-template-columns: 1fr 1.25fr;
+        column-gap: 16px;
     }
-    .distribution header {
-        grid-column: 1/-1;
+
+    .distribution header,
+    .distribution > .empty {
+        grid-column: 1 / -1;
     }
-    .donut {
-        margin: auto;
-        width: 100%;
-    }
+
     .distribution ul {
         align-self: center;
     }
 }
+
 @media (max-width: 520px) {
+    .campus .overview-sections :is(th, td) {
+        padding-inline: 5px;
+        font-size: 12px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .campus .overview-sections th {
+        overflow-wrap: normal;
+    }
+
     .summary-card {
-        padding: 15px;
-        min-height: 142px;
+        padding: 13px;
     }
+
     .summary-card > div {
-        gap: 7px;
+        gap: 4px 7px;
     }
+
     .campus .summary-card small {
         font-size: 11px;
     }
-    .summary-card > div:first-child > span {
-        width: 36px;
-        height: 36px;
+
+    .grade-chart {
+        min-height: 282px;
     }
-    .report header p {
-        font-size: 12px;
+
+    .chart-key {
+        gap: 14px;
     }
+
     .plot {
-        margin-left: 24px;
+        margin-left: 26px;
+        min-height: 134px;
     }
+
     .axis-label {
-        font-size: 10px;
+        font-size: 11px;
     }
+
+    .bar {
+        border-radius: 3px 3px 0 0;
+    }
+
     .distribution li {
         font-size: 12px;
         gap: 6px;
     }
-    .distribution li span {
-        min-width: 34px;
-        padding: 3px;
-        font-size: 11px;
-    }
-    .chart-key {
-        margin: 16px 0 3px;
-    }
 }
-@media (max-width: 380px) {
-    .distribution {
-        display: block;
+
+@media (max-width: 385px) {
+    .summary-card > div {
+        flex-direction: column;
+        align-items: flex-start;
     }
-    .donut {
-        margin: 12px auto;
-    }
+
     .axis-label {
         white-space: normal;
         text-align: center;
     }
+
     .plot {
         margin-bottom: 44px;
     }
-    .summary-card > div {
-        flex-wrap: wrap;
+
+    .overview-grid .distribution {
+        display: block;
     }
-    .grade-chart header {
-        flex-wrap: wrap;
+
+    .period-list li {
+        gap: 7px;
     }
 }
+
 @media (prefers-reduced-motion: reduce) {
-    .bar {
+    .bar,
+    .summary-card {
         transition: none;
     }
 }

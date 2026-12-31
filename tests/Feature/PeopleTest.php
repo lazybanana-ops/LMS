@@ -76,6 +76,27 @@ class PeopleTest extends TestCase
         }
     }
 
+    public function test_directory_sorts_the_filtered_school_before_paginating(): void
+    {
+        foreach (range(1, 12) as $number) {
+            $this->person('student')->update(['name' => sprintf('Room %02d', $number)]);
+        }
+        $this->person('teacher')->update(['name' => 'Room 98']);
+        $this->person('student')->update(['name' => 'Unrelated']);
+        User::factory()->create([
+            'school_id' => School::create(['name' => 'Other'])->id,
+            'role' => 'student', 'name' => 'Room 99',
+        ]);
+
+        $this->get('/people?search=Room&role=student&sort=name&direction=desc&per_page=10&page=2')
+            ->assertOk()->assertInertia(fn ($page) => $page
+            ->where('people.total', 12)
+            ->where('people.data.0.name', 'Room 02')
+            ->where('people.data.1.name', 'Room 01'));
+        $this->get('/people?sort=password&direction=random&per_page=1000')
+            ->assertSessionHasErrors(['sort', 'direction', 'per_page']);
+    }
+
     public function test_role_changes_require_removing_enrollment_or_teacher_assignment_first(): void
     {
         $year = $this->school->academicYears()->create([

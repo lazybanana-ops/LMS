@@ -1,6 +1,7 @@
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { MapPinOff } from 'lucide-react';
 import { Editor, Field, Title } from './forms';
 import type { School } from './types';
 export function SchoolProfile({ school }: { school: School }) {
@@ -49,11 +50,21 @@ export function SchoolProfile({ school }: { school: School }) {
             </Title>
             <Card className="panel">
                 <dl>
-                    {[
-                        ['School name', school.name],
-                        ['Address', school.address || 'No address added'],
-                        ['Time zone', school.timezone],
-                    ].map(([key, val]) => (
+                    {(
+                        [
+                            ['School name', school.name],
+                            [
+                                'Address',
+                                school.address || (
+                                    <span className="empty-inline">
+                                        <MapPinOff aria-hidden />
+                                        No address added
+                                    </span>
+                                ),
+                            ],
+                            ['Time zone', school.timezone],
+                        ] as const
+                    ).map(([key, val]) => (
                         <div className="row" key={key}>
                             <dt>{key}</dt>
                             <dd>{val}</dd>

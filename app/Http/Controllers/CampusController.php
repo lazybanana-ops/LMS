@@ -2,7 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Learning\ClassBoard;
+use App\Learning\ClassGames;
 use App\Learning\LearningMaps;
+use App\Learning\StudentPet;
+use App\Learning\SubjectForum;
 use App\Models\AcademicYear;
 use App\Models\School;
 use App\Models\Section;
@@ -11,6 +15,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -72,6 +77,23 @@ class CampusController extends Controller
         return $this->page($request, ['learning' => $maps->forViewer($request)]);
     }
 
+    public function board(Request $request, string $kind): Response
+    {
+        $board = new ClassBoard($request->user());
+
+        return $this->page($request, ['board' => $board->feed($request, $kind)]);
+    }
+
+    public function games(Request $request, ClassGames $games): Response
+    {
+        return $this->page($request, ['games' => $games->forViewer($request)]);
+    }
+
+    public function pet(Request $request, StudentPet $pet): Response
+    {
+        return $this->page($request, ['pet' => $pet->forViewer($request->user())]);
+    }
+
     public function school(Request $request): Response
     {
         return $this->page($request);
@@ -108,28 +130,67 @@ class CampusController extends Controller
     public function subjects(Request $request): Response
     {
         $user = $request->user();
-        $subjects = Subject::where('school_id', $user->school_id);
-        if ($user->role !== 'admin') {
-            $subjects->whereIn('grade', $this->visibleSections($user)->select('grade'));
-        }
+        $board = new ClassBoard($user);
+        $subjects = $board->subjects()->get(['id', 'name', 'grade', 'code']);
+        $counts = $board->posts()->select('subject_id', 'kind')->selectRaw('count(*) as total')
+            ->whereIn('subject_id', $subjects->modelKeys())->groupBy('subject_id', 'kind')
+            ->get()->groupBy('subject_id');
+        $threads = DB::table('forum_posts')->where('school_id', $user->school_id)
+            ->where('academic_year_id', $board->year)->whereIn('section_id', $board->sections->modelKeys())
+            ->whereNull('parent_id')->selectRaw('subject_id, count(*) as total')->groupBy('subject_id')
+            ->pluck('total', 'subject_id');
 
         return $this->page($request, [
-            'subjects' => $subjects->with('competencies')->orderBy('grade')->orderBy('name')->get(),
+            'subjects' => $subjects->map(fn (Subject $subject) => [
+                ...$subject->toArray(),
+                'materials' => $counts->get($subject->id)?->firstWhere('kind', 'materials')->total ?? 0,
+                'quizzes' => $counts->get($subject->id)?->firstWhere('kind', 'quizzes')->total ?? 0,
+                'discussions' => $threads[$subject->id] ?? 0,
+            ]),
+            'sections' => $board->sections->load('teachers:id,name,active')->loadCount('students'),
+        ]);
+    }
+
+    public function subject(Request $request, int $subject): Response
+    {
+        $board = new ClassBoard($request->user());
+        $course = $board->subjects()->findOrFail($subject);
+        $sections = $board->sections->where('grade', $course->grade)->values();
+        $data = $request->validate(['view' => 'sometimes|in:work,forum,details', 'section' => 'sometimes|integer|min:1']);
+        $section = isset($data['section']) ? (int) $data['section'] : null;
+        abort_if($section && ! $sections->contains('id', $section), 404);
+        $view = $data['view'] ?? 'work';
+
+        return $this->page($request, [
+            'subject' => $course->load('competencies'),
+            'sections' => $sections->load('teachers:id,name,active')->loadCount('students'),
+            'sectionFilter' => $section,
+            'work' => $view === 'work' ? $board->feed($request, 'work', $course) : null,
+            'forum' => $view === 'forum' ? (new SubjectForum($board, $course))->feed($request, $section) : null,
         ]);
     }
 
     public function people(Request $request): Response
     {
-        $request->validate(['search' => 'nullable|string|max:100', 'role' => ['nullable', 'string', Rule::in(User::ROLES)]]);
+        $filters = $request->validate([
+            'search' => 'nullable|string|max:100',
+            'role' => ['nullable', 'string', Rule::in(User::ROLES)],
+            'sort' => 'sometimes|string|in:name,email,role,active',
+            'direction' => 'sometimes|string|in:asc,desc',
+            'per_page' => 'sometimes|integer|in:10,20,50',
+        ]);
         $people = User::where('school_id', $request->user()->school_id)
             ->when($request->filled('role'), fn ($q) => $q->where('role', $request->input('role')))
             ->when($request->filled('search'), function ($query) use ($request) {
                 $like = '%'.mb_strtolower(trim($request->input('search'))).'%';
                 $query->where(fn ($q) => $q->whereRaw('lower(name) like ?', [$like])->orWhereRaw('lower(email) like ?', [$like]));
             })
-            ->orderBy('name')->orderBy('id')->paginate(20, ['id', 'name', 'role', 'email', 'active'])->withQueryString();
+            ->orderBy($filters['sort'] ?? 'name', $filters['direction'] ?? 'asc')
+            ->orderBy('id')
+            ->paginate((int) ($filters['per_page'] ?? 20), ['id', 'name', 'role', 'email', 'active'])
+            ->withQueryString();
 
-        return $this->page($request, ['people' => $people, 'filters' => $request->only('search', 'role')]);
+        return $this->page($request, ['people' => $people, 'filters' => $filters]);
     }
 
     public function section(Request $request, int $section): Response
@@ -137,7 +198,11 @@ class CampusController extends Controller
         $user = $request->user();
         abort_unless($user->school_id !== null, 403);
         $class = $this->visibleSections($user)->with('academicYear')->findOrFail($section);
-        $props = ['section' => $class];
+        $props = [
+            'section' => $class,
+            'sectionSubjects' => Subject::where('school_id', $user->school_id)
+                ->where('grade', $class->grade)->orderBy('name')->get(['id', 'name', 'code']),
+        ];
         if ($user->role !== 'student') {
             $class->load(['students' => fn ($q) => $q->select('users.id', 'users.name', 'users.active')->orderBy('name')]);
         }

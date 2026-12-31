@@ -2,6 +2,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
+import { CalendarPlus } from 'lucide-react';
 import { Empty, Field, Remove, Title, RecordEditor } from './forms';
 import type { Period, Year } from './types';
 import { range } from './types';
@@ -112,7 +113,7 @@ export function Years({ years }: { years: Year[] }) {
                 </Card>
             ))}
             {!years.length && (
-                <Empty>
+                <Empty icon={CalendarPlus}>
                     Add the first academic year to start creating sections.
                 </Empty>
             )}

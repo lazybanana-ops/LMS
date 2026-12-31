@@ -3,20 +3,37 @@ import { Card } from '@/components/ui/card';
 import { Link } from '@inertiajs/react';
 import {
     ArrowRight,
-    ArrowUpRight,
-    BookOpen,
     CalendarDays,
-    GraduationCap,
+    CalendarRange,
+    CircleCheck,
+    Clock3,
     Presentation,
-    UsersRound,
 } from 'lucide-react';
 import { PersonEditor } from './people';
-import { SectionEditor, SectionTable } from './sections';
+import { SectionEditor } from './sections';
+import { SectionPreview } from './section-preview';
 import { Empty } from './forms';
-import type { Portal, Year, Section } from './types';
+import type { Portal, Year, Section, Period } from './types';
 import { current, range } from './types';
-
+import { SummaryCards } from './summary-cards';
+import { Report } from './report';
 import { GradeChart, GradeDistribution, totalsByGrade } from './enrollment';
+
+function PeriodRow({ period, today }: { period: Period; today: string }) {
+    const active = today >= period.starts_on && today <= period.ends_on;
+    const Icon =
+        today > period.ends_on ? CircleCheck : active ? Clock3 : CalendarDays;
+    return (
+        <li aria-current={active ? 'date' : undefined}>
+            <Icon aria-hidden />
+            <div>
+                <strong>{period.name}</strong>
+                <small>{range(period)}</small>
+            </div>
+            {active && <Badge className="status">Current</Badge>}
+        </li>
+    );
+}
 
 function Calendar({
     year,
@@ -31,13 +48,12 @@ function Calendar({
         timeZone: timezone,
     }).format(new Date());
     return (
-        <Card className="report periods">
-            <header>
-                <div>
-                    <h2>Grading periods</h2>
-                    <p>{year?.name ?? 'School calendar'}</p>
-                </div>
-                {admin && (
+        <Report
+            className="periods"
+            title="Grading periods"
+            detail={year?.name ?? 'School calendar'}
+            action={
+                admin && (
                     <Link
                         className="icon"
                         href="/academic-years"
@@ -45,23 +61,23 @@ function Calendar({
                     >
                         <CalendarDays />
                     </Link>
-                )}
-            </header>
-            {year?.grading_periods.map((period) => (
-                <div key={period.id} className="period-row">
-                    <div>
-                        <strong>{period.name}</strong>
-                        <small>{range(period)}</small>
-                    </div>
-                    {today >= period.starts_on && today <= period.ends_on && (
-                        <Badge className="status">Current</Badge>
-                    )}
-                </div>
-            ))}
-            {!year?.grading_periods.length && (
-                <Empty>No grading periods yet.</Empty>
+                )
+            }
+        >
+            {year?.grading_periods.length ? (
+                <ol className="period-list">
+                    {year.grading_periods.map((period) => (
+                        <PeriodRow
+                            key={period.id}
+                            period={period}
+                            today={today}
+                        />
+                    ))}
+                </ol>
+            ) : (
+                <Empty icon={CalendarRange}>No grading periods yet.</Empty>
             )}
-        </Card>
+        </Report>
     );
 }
 
@@ -86,67 +102,10 @@ function MySections({ sections }: { sections: Section[] }) {
                     <ArrowRight />
                 </Link>
             ))}
-            {!sections.length && <Empty>No current sections assigned.</Empty>}
+            {!sections.length && (
+                <Empty icon={Presentation}>No current sections assigned.</Empty>
+            )}
         </Card>
-    );
-}
-
-function SummaryCards({
-    portal,
-    sectionCount,
-}: {
-    portal: Portal;
-    sectionCount: number;
-}) {
-    const { counts = {}, subjectCount } = portal;
-    const cards = [
-        {
-            label: 'Students',
-            value: counts.student ?? 0,
-            icon: GraduationCap,
-            path: '/people?role=student',
-            detail: 'Active accounts',
-        },
-        {
-            label: 'Teachers',
-            value: counts.teacher ?? 0,
-            icon: UsersRound,
-            path: '/people?role=teacher',
-            detail: 'Active accounts',
-        },
-        {
-            label: 'Sections',
-            value: sectionCount,
-            icon: Presentation,
-            path: '/sections',
-            detail: 'This school year',
-        },
-        {
-            label: 'Subjects',
-            value: subjectCount ?? 0,
-            icon: BookOpen,
-            path: '/subjects',
-            detail: 'All grades',
-        },
-    ];
-    return (
-        <div className="summary-cards">
-            {cards.map(({ label, value, icon: Icon, path, detail }) => (
-                <Link key={path} className="summary-card" href={path}>
-                    <div>
-                        <span>
-                            <Icon />
-                        </span>
-                        <ArrowUpRight />
-                    </div>
-                    <h2>{label}</h2>
-                    <div>
-                        <strong>{value.toLocaleString()}</strong>
-                        <small>{detail}</small>
-                    </div>
-                </Link>
-            ))}
-        </div>
     );
 }
 
@@ -180,34 +139,31 @@ export function Overview({
     const totals = totalsByGrade(currentSections);
     return (
         <>
+            <SummaryCards
+                portal={portal}
+                sectionCount={currentSections.length}
+                totals={totals}
+            />
             <div className="overview-grid">
-                <div className="report-stack">
-                    <SummaryCards
-                        portal={portal}
-                        sectionCount={currentSections.length}
-                    />
-                    <GradeChart totals={totals} />
-                </div>
-                <div className="report-stack">
-                    <GradeDistribution totals={totals} year={year?.name} />
-                    {calendar}
-                </div>
+                <GradeChart totals={totals} />
+                {calendar}
+                <Card className="panel overview-sections">
+                    <header>
+                        <h2>Sections</h2>
+                        <div className="actions">
+                            <PersonEditor secondary />
+                            <SectionEditor years={years} />
+                        </div>
+                    </header>
+                    <SectionPreview sections={currentSections.slice(0, 6)} />
+                    {currentSections.length > 6 && (
+                        <Link href="/sections" className="row text-link">
+                            View all sections <ArrowRight />
+                        </Link>
+                    )}
+                </Card>
+                <GradeDistribution totals={totals} year={year?.name} />
             </div>
-            <Card className="panel">
-                <header>
-                    <h2>Sections</h2>
-                    <div className="actions">
-                        <PersonEditor />
-                        <SectionEditor years={years} />
-                    </div>
-                </header>
-                <SectionTable sections={currentSections.slice(0, 6)} />
-                {currentSections.length > 6 && (
-                    <Link href="/sections" className="row text-link">
-                        View all sections <ArrowRight />
-                    </Link>
-                )}
-            </Card>
         </>
     );
 }

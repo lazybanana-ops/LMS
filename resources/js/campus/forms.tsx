@@ -1,7 +1,9 @@
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
+import type { FormDataConvertible } from '@inertiajs/core';
 import { router } from '@inertiajs/react';
+import type { LucideIcon } from 'lucide-react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode, FormEvent } from 'react';
@@ -13,7 +15,7 @@ import {
 } from '@/components/ui/dialog';
 import { gradeOptions, SelectField } from './select-field';
 
-type Payload = Record<string, string | number | boolean | number[] | File>;
+type Payload = Record<string, FormDataConvertible>;
 
 type EditorProps = {
     title: string;
@@ -23,7 +25,7 @@ type EditorProps = {
     children?: ReactNode;
     submit?: string;
     className?: string;
-    data?: () => Payload;
+    data?: (fields: FormData) => Payload;
     onOpen?: () => void;
 };
 
@@ -44,9 +46,10 @@ export function Editor({
     function send(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const form = event.currentTarget;
+        const fields = new FormData(form);
         const values: Payload = data
-            ? data()
-            : Object.fromEntries(new FormData(form));
+            ? data(fields)
+            : Object.fromEntries(fields);
         form.querySelectorAll<HTMLInputElement>(
             'input[type="checkbox"][name]',
         ).forEach((box) => {
@@ -236,8 +239,19 @@ export function Grade({ grade }: { grade?: number }) {
     );
 }
 
-export function Empty({ children }: { children: ReactNode }) {
-    return <div className="empty">{children}</div>;
+export function Empty({
+    icon: Icon,
+    children,
+}: {
+    icon: LucideIcon;
+    children: ReactNode;
+}) {
+    return (
+        <div className="empty">
+            <Icon aria-hidden />
+            <p>{children}</p>
+        </div>
+    );
 }
 
 export function Title({

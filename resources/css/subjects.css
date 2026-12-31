@@ -1,0 +1,146 @@
+.subject-grade {
+    margin-top: 24px;
+}
+
+.subject-grade h2 {
+    margin-bottom: 10px;
+    font-weight: 600;
+    font-size: 16px;
+}
+
+.subject-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+    gap: var(--gap);
+}
+
+.campus .subject-card {
+    display: flex;
+    height: 100%;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.subject-open {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding: var(--panel-space);
+}
+
+.subject-name,
+.subject-counts,
+.subject-forum-link,
+.subject-nav {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.campus .subject-name h3 {
+    font-size: 20px;
+    line-height: 1.25;
+    letter-spacing: -0.025em;
+}
+
+.subject-name > svg:first-child {
+    width: 22px;
+    height: 22px;
+    color: var(--blue);
+}
+
+.subject-name > svg:last-child {
+    margin-left: auto;
+    color: var(--soft);
+}
+
+.subject-open small {
+    margin: 5px 0 22px 32px;
+}
+
+.subject-counts {
+    margin-top: auto;
+    flex-wrap: wrap;
+    gap: 6px 22px;
+    color: var(--soft);
+}
+
+.subject-counts strong {
+    font-size: 16px;
+    margin-right: 2px;
+}
+
+.subject-forum-link {
+    border-top: 1px solid var(--line);
+    padding: 13px var(--panel-space);
+    font-weight: 600;
+    color: var(--blue);
+}
+
+.subject-forum-link span {
+    margin-left: auto;
+    font-size: 13px;
+    font-weight: 450;
+    color: var(--soft);
+}
+
+.subject-card a {
+    transition: background-color 150ms ease-out;
+}
+
+.subject-card a:hover {
+    background: var(--tint);
+}
+
+.campus .subject-card a:focus-visible {
+    outline-offset: -3px;
+}
+
+.subject-page,
+.campus.edit-window:has([name='message']) {
+    overflow-wrap: anywhere;
+}
+
+.subject-nav {
+    gap: clamp(12px, 2vw, 28px);
+    border-bottom: 1px solid var(--line);
+    margin-bottom: var(--panel-space);
+    align-items: stretch;
+}
+
+.subject-nav a {
+    display: flex;
+    align-items: center;
+    padding: 10px 0;
+    margin-bottom: -1px;
+    color: var(--soft);
+    font-weight: 600;
+    border-bottom: 2px solid transparent;
+}
+
+.subject-nav a:hover {
+    color: var(--blue);
+}
+
+.subject-nav a[aria-current] {
+    border-color: var(--blue);
+    color: var(--blue);
+}
+
+.subject-page .board-post h2 svg {
+    vertical-align: -2px;
+    display: inline;
+    margin-right: 10px;
+    color: var(--blue);
+}
+
+@media (max-width: 420px) {
+    .subject-nav {
+        font-size: 13px;
+        justify-content: space-between;
+    }
+    .subject-page .heading .btn {
+        flex: auto;
+        padding-inline: 8px;
+    }
+}

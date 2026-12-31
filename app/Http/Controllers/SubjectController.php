@@ -29,6 +29,9 @@ class SubjectController extends SchoolWriteController
             if ($subject->exists && $subject->grade !== (int) $data['grade'] && $this->hasProgress($subject)) {
                 throw ValidationException::withMessages(['grade' => 'This subject has student progress. Create a separate subject for another grade.']);
             }
+            if ($subject->exists && $subject->grade !== (int) $data['grade'] && $this->hasClasswork($subject)) {
+                throw ValidationException::withMessages(['grade' => 'This subject has classwork or discussions. Create a separate subject for another grade.']);
+            }
             $school->subjects()->save($subject->fill($data));
 
             return 'Subject saved.';
@@ -37,15 +40,27 @@ class SubjectController extends SchoolWriteController
 
     public function deleteSubject(Request $request, int $id): RedirectResponse
     {
-        return $this->changeSchool($request, function (School $school) use ($id) {
+        $response = $this->changeSchool($request, function (School $school) use ($id) {
             $subject = $school->subjects()->findOrFail($id);
             if ($subject->competencies()->exists()) {
                 throw ValidationException::withMessages(['subject' => 'Remove competencies before deleting this subject.']);
+            }
+            if ($this->hasClasswork($subject)) {
+                throw ValidationException::withMessages(['subject' => 'This subject still has classwork or discussions.']);
             }
             $subject->delete();
 
             return 'Subject deleted.';
         });
+
+        return $response->setTargetUrl(route('subjects'));
+    }
+
+    private function hasClasswork(Subject $subject): bool
+    {
+        $scope = ['school_id' => $subject->school_id, 'subject_id' => $subject->id];
+
+        return DB::table('class_posts')->where($scope)->exists() || DB::table('forum_posts')->where($scope)->exists();
     }
 
     public function saveSequence(Request $request, int $subject): RedirectResponse
