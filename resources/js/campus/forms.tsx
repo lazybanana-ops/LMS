@@ -27,6 +27,7 @@ type EditorProps = {
     className?: string;
     data?: (fields: FormData) => Payload;
     onOpen?: () => void;
+    onSuccess?: () => void;
 };
 
 export function Editor({
@@ -39,6 +40,7 @@ export function Editor({
     className = 'btn primary',
     data,
     onOpen,
+    onSuccess,
 }: EditorProps) {
     const [open, setOpen] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -62,7 +64,10 @@ export function Editor({
             data: values,
             preserveScroll: true,
             preserveState: true,
-            onSuccess: () => setOpen(false),
+            onSuccess: () => {
+                setOpen(false);
+                onSuccess?.();
+            },
             onError: (issues) =>
                 setErrors(Object.values(issues).flat().map(String)),
             onFinish: () => setBusy(false),

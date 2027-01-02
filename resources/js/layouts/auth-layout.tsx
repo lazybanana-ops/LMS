@@ -1,5 +1,4 @@
 import type { PropsWithChildren } from 'react';
-import { SoundToggle } from '@/components/button-sounds';
 import { Brand } from '@/campus/brand';
 import { Card } from '@/components/ui/card';
 
@@ -14,7 +13,6 @@ export default function AuthLayout({
                 <Card className="login-box">
                     <div className="login-brand">
                         <Brand />
-                        <SoundToggle />
                     </div>
                     <h1>{title}</h1>
                     <p>{description}</p>

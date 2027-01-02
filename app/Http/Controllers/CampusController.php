@@ -175,18 +175,31 @@ class CampusController extends Controller
         $filters = $request->validate([
             'search' => 'nullable|string|max:100',
             'role' => ['nullable', 'string', Rule::in(User::ROLES)],
-            'sort' => 'sometimes|string|in:name,email,role,active',
+            'status' => 'nullable|string|in:active,inactive',
+            'verification' => 'nullable|string|in:verified,unverified',
+            'sort' => 'sometimes|string|in:id,name,email,role,active',
             'direction' => 'sometimes|string|in:asc,desc',
             'per_page' => 'sometimes|integer|in:10,20,50',
         ]);
-        $people = User::where('school_id', $request->user()->school_id)
-            ->when($request->filled('role'), fn ($q) => $q->where('role', $request->input('role')))
-            ->when($request->filled('search'), function ($query) use ($request) {
-                $like = '%'.mb_strtolower(trim($request->input('search'))).'%';
-                $query->where(fn ($q) => $q->whereRaw('lower(name) like ?', [$like])->orWhereRaw('lower(email) like ?', [$like]));
-            })
-            ->orderBy($filters['sort'] ?? 'name', $filters['direction'] ?? 'asc')
-            ->orderBy('id')
+        $query = User::where('school_id', $request->user()->school_id)
+            ->when($filters['role'] ?? null, fn ($q, $role) => $q->where('role', $role))
+            ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('active', $status === 'active'))
+            ->when($filters['verification'] ?? null, fn ($q, $verification) => $verification === 'verified'
+                ? $q->whereNotNull('email_verified_at')
+                : $q->whereNull('email_verified_at'));
+
+        $search = trim($filters['search'] ?? '');
+        if (preg_match('/^#?([0-9]+)$/', $search, $matches)) {
+            $query->whereKey($matches[1]);
+        } elseif ($search !== '') {
+            $like = '%'.mb_strtolower($search).'%';
+            $query->where(fn ($q) => $q->whereRaw('lower(name) like ?', [$like])->orWhereRaw('lower(email) like ?', [$like]));
+        }
+
+        $filters += ['sort' => 'name', 'direction' => 'asc'];
+        $sort = $filters['sort'];
+        $people = $query->orderBy($sort, $filters['direction'])
+            ->when($sort !== 'id', fn ($q) => $q->orderBy('id'))
             ->paginate((int) ($filters['per_page'] ?? 20), ['id', 'name', 'role', 'email', 'active'])
             ->withQueryString();
 
@@ -197,18 +210,27 @@ class CampusController extends Controller
     {
         $user = $request->user();
         abort_unless($user->school_id !== null, 403);
-        $class = $this->visibleSections($user)->with('academicYear')->findOrFail($section);
+        $class = $this->visibleSections($user)->without('teachers')->with('academicYear')->findOrFail($section);
         $props = [
             'section' => $class,
             'sectionSubjects' => Subject::where('school_id', $user->school_id)
                 ->where('grade', $class->grade)->orderBy('name')->get(['id', 'name', 'code']),
         ];
-        if ($user->role !== 'student') {
-            $class->load(['students' => fn ($q) => $q->select('users.id', 'users.name', 'users.active')->orderBy('name')]);
-        }
-        if ($user->role === 'admin') {
-            $props['candidates'] = User::where('school_id', $user->school_id)
-                ->whereIn('role', ['teacher', 'student'])->orderBy('name')->get(['id', 'name', 'role', 'active', 'email']);
+        foreach ($user->role === 'student' ? ['teachers'] : ['teachers', 'students'] as $group) {
+            $filters = $request->validate([
+                $group.'_page' => 'sometimes|integer|min:1',
+                $group.'_sort' => 'sometimes|in:name,active',
+                $group.'_direction' => 'sometimes|in:asc,desc',
+            ]);
+            $members = $class->{$group}()->where('users.school_id', $user->school_id);
+            $total = $members->count();
+            $page = min((int) ($filters[$group.'_page'] ?? 1), max(1, (int) ceil($total / 20)));
+            $sort = $filters[$group.'_sort'] ?? 'name';
+            $direction = $filters[$group.'_direction'] ?? 'asc';
+            $class->setRelation($group, $members->orderBy('users.'.$sort, $direction)
+                ->orderBy('users.id')->forPage($page, 20)->get(['users.id', 'users.name', 'users.active']));
+            $class->setAttribute($group.'_count', $total);
+            $class->setAttribute($group.'_view', compact('page', 'sort', 'direction'));
         }
 
         return $this->page($request, $props);

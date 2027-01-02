@@ -18,7 +18,8 @@ Route::delete('grading-periods/{id}', [AcademicCalendarController::class, 'delet
 Route::post('sections', [SectionController::class, 'saveSection'])->name('sections.store');
 Route::put('sections/{id}', [SectionController::class, 'saveSection'])->whereNumber('id')->name('sections.update');
 Route::delete('sections/{id}', [SectionController::class, 'deleteSection'])->whereNumber('id')->name('sections.destroy');
-Route::put('sections/{id}/roster', [SectionController::class, 'updateRoster'])->whereNumber('id')->name('sections.roster');
+Route::get('sections/{id}/roster', [SectionController::class, 'candidates'])->whereNumber('id')->name('sections.candidates');
+Route::match(['put', 'patch'], 'sections/{id}/roster', [SectionController::class, 'updateRoster'])->whereNumber('id')->name('sections.roster');
 
 Route::post('subjects', [SubjectController::class, 'saveSubject'])->name('subjects.store');
 Route::put('subjects/{id}', [SubjectController::class, 'saveSubject'])->whereNumber('id')->name('subjects.update');

@@ -19,7 +19,14 @@ export type Section = {
     teachers: Member[];
     students_count: number;
 };
-export type Roster = Section & { academic_year: Year; students?: Member[] };
+type MemberView = { page: number; sort: string; direction: 'asc' | 'desc' };
+export type Roster = Section & {
+    academic_year: Year;
+    students?: Member[];
+    teachers_count: number;
+    teachers_view: MemberView;
+    students_view?: MemberView;
+};
 export type Competency = { id: number; description: string };
 export type Subject = {
     id: number;
@@ -199,13 +206,14 @@ export type Portal = {
     filters?: {
         search?: string;
         role?: string;
+        status?: 'active' | 'inactive';
+        verification?: 'verified' | 'unverified';
         sort?: string;
         direction?: 'asc' | 'desc';
         per_page?: string;
     };
     section?: Roster;
     sectionSubjects?: SectionSubject[];
-    candidates?: Person[];
 };
 export const grades = [1, 2, 3, 4, 5, 6];
 export const roles = {

@@ -11,6 +11,7 @@ const controls = [
     '[role="button"]',
     '[role="menuitem"]',
     '[role="option"]',
+    '.MuiDataGrid-columnHeader--sortable',
     'input[type="checkbox"]',
     'input[type="radio"]',
     'input[type="submit"]',
@@ -27,6 +28,7 @@ function readPreference() {
 
 function isControl(target: EventTarget | null) {
     if (!(target instanceof Element)) return false;
+    if (target.closest('.MuiDataGrid-columnSeparator')) return false;
     const control = target.closest(controls);
     return (
         !!control &&
@@ -34,28 +36,61 @@ function isControl(target: EventTarget | null) {
     );
 }
 
-// An unavailable audio device or a browser autoplay restriction must never block a form.
-function play(clip: HTMLAudioElement | null) {
-    if (!clip) return;
-    clip.currentTime = 0;
-    void clip.play().catch(() => undefined);
+function createPlayer() {
+    const context = new AudioContext({ latencyHint: 'interactive' });
+    const volume = context.createGain();
+    volume.gain.value = 1.6;
+    volume.connect(context.destination);
+
+    async function load(name: string) {
+        const response = await fetch('/sounds/' + name + '.wav');
+        if (!response.ok) throw new Error('Could not load ' + name);
+        return context.decodeAudioData(await response.arrayBuffer());
+    }
+
+    const clips = {
+        press: load('press').catch(() => null),
+        release: load('release').catch(() => null),
+    };
+    let generation = 0;
+    return {
+        async play(name: keyof typeof clips) {
+            const current = generation;
+            // Resume during the user gesture, before waiting for decoding.
+            if (context.state === 'suspended') {
+                await context.resume().catch(() => undefined);
+            }
+            const buffer = await clips[name];
+            if (
+                !buffer ||
+                current !== generation ||
+                context.state !== 'running'
+            )
+                return;
+            const source = context.createBufferSource();
+            source.buffer = buffer;
+            source.connect(volume);
+            source.start(context.currentTime + 0.01);
+        },
+        close() {
+            generation++;
+            void context.close().catch(() => undefined);
+        },
+    };
 }
 
 export function ButtonSoundProvider({ children }: PropsWithChildren) {
     const [enabled, setEnabled] = useState(readPreference);
-    const press = useRef<HTMLAudioElement | null>(null);
-    const release = useRef<HTMLAudioElement | null>(null);
+    const player = useRef<ReturnType<typeof createPlayer> | null>(null);
 
-    useEffect(() => {
-        press.current = new Audio('/sounds/press.wav');
-        release.current = new Audio('/sounds/release.wav');
-        press.current.volume = 0.55;
-        release.current.volume = 0.5;
-        return () => {
-            press.current?.pause();
-            release.current?.pause();
-        };
-    }, []);
+    function play(name: 'press' | 'release') {
+        try {
+            player.current ??= createPlayer();
+            void player.current.play(name);
+        } catch {
+            // Audio may be unavailable in this browser.
+        }
+    }
 
     useEffect(() => {
         if (!enabled) return;
@@ -67,29 +102,26 @@ export function ButtonSoundProvider({ children }: PropsWithChildren) {
                 event.pointerType === 'mouse' &&
                 isControl(event.target)
             ) {
-                play(press.current);
+                play('press');
             }
         };
         const onActivate = (event: MouseEvent) => {
-            if (event.button === 0 && isControl(event.target))
-                play(release.current);
+            if (event.button === 0 && isControl(event.target)) play('release');
         };
         document.addEventListener('pointerdown', onPress, true);
         document.addEventListener('click', onActivate, true);
         return () => {
             document.removeEventListener('pointerdown', onPress, true);
             document.removeEventListener('click', onActivate, true);
+            player.current?.close();
+            player.current = null;
         };
     }, [enabled]);
 
     function toggle() {
         const next = !enabled;
         setEnabled(next);
-        if (next) play(release.current);
-        else {
-            press.current?.pause();
-            release.current?.pause();
-        }
+        if (next) play('release');
         try {
             localStorage.setItem(preferenceKey, next ? 'on' : 'off');
         } catch {

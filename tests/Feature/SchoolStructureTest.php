@@ -63,6 +63,8 @@ class SchoolStructureTest extends TestCase
             $this->put('/school', $input)->assertForbidden();
             $this->post('/academic-years', self::YEAR)->assertForbidden();
             $this->put('/sections/1/roster', [])->assertForbidden();
+            $this->getJson('/sections/1/roster?role=student')->assertForbidden();
+            $this->patch('/sections/1/roster', [])->assertForbidden();
             $this->post('/subjects', [])->assertForbidden();
         }
     }
@@ -92,6 +94,41 @@ class SchoolStructureTest extends TestCase
         $this->delete("/grading-periods/{$period->id}")->assertSessionHasNoErrors();
         $this->delete("/academic-years/{$year->id}")->assertSessionHasNoErrors();
         $this->assertModelMissing($year);
+    }
+
+    public function test_roster_pages_and_changes_are_scoped_and_preserve_unseen_members(): void
+    {
+        $year = $this->school->academicYears()->create(self::YEAR);
+        $section = $this->section($year, 'Sun');
+        $url = "/sections/{$section->id}";
+        $students = User::factory()->count(21)->create(['school_id' => $this->school->id, 'role' => 'student', 'active' => true]);
+        $section->students()->attach($students->modelKeys());
+        $student = $this->member('student');
+        $teacher = $this->member('teacher');
+        $otherSchool = School::create(['name' => 'Elm']);
+        $other = $this->member('student', $otherSchool);
+        $this->section($year, 'Moon')->students()->attach($this->member('student')->id);
+
+        $this->get($url)->assertInertia(fn ($page) => $page->missing('candidates')
+            ->has('section.students', 20)->where('section.students_count', 21));
+        $this->get($url.'?students_page=2')->assertInertia(fn ($page) => $page->has('section.students', 1));
+        $this->getJson($url.'/roster?role=student')->assertOk()->assertJsonCount(10, 'data')
+            ->assertJsonPath('data.0.assigned', true)->assertJsonPath('hasMore', true);
+        $this->getJson($url.'/roster?role=student&page=3')->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.1.id', $student->id)->assertJsonPath('hasMore', false);
+        $this->getJson($url.'/roster?role=teacher')->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $teacher->id);
+        $this->getJson($url.'/roster?role=student&search='.urlencode($student->email))->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.assigned', false);
+
+        $changes = ['student_ids' => [$student->id], 'teacher_ids' => [$teacher->id], 'remove_ids' => [$students->first()->id]];
+        $this->patch($url.'/roster', ['remove_ids' => [$other->id]] + $changes)->assertSessionHasErrors('remove_ids');
+        $this->assertFalse($section->teachers()->exists());
+        $this->patch($url.'/roster', $changes)->assertSessionHasNoErrors();
+        $this->assertEqualsCanonicalizing([...$students->slice(1)->modelKeys(), $student->id], $section->students()->pluck('users.id')->all());
+        $this->assertTrue($section->teachers()->sole()->is($teacher));
+        $this->actingAs($this->member('admin', $otherSchool));
+        $this->getJson($url.'/roster?role=student')->assertNotFound();
+        $this->patch($url.'/roster', $changes)->assertNotFound();
     }
 
     public function test_roster_changes_are_atomic_and_require_valid_roles_and_school_membership(): void

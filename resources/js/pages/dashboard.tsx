@@ -31,7 +31,6 @@ export default function Dashboard(props: Portal) {
         learning,
         filters,
         section,
-        candidates,
         subjects = [],
         success,
     } = props;
@@ -104,7 +103,7 @@ export default function Dashboard(props: Portal) {
                         <ClassList
                             section={section}
                             subjects={props.sectionSubjects ?? []}
-                            candidates={candidates}
+                            admin={admin}
                         />
                     )}
                     {screen === 'subjects' && (

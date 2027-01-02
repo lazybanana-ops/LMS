@@ -55,6 +55,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/academic-years', [CampusController::class, 'calendar'])->name('academic-years');
         Route::get('/people', [CampusController::class, 'people'])->name('people');
         Route::post('/people', [PeopleController::class, 'store'])->name('people.store');
+        Route::match(['patch', 'delete'], '/people', [PeopleController::class, 'bulk'])->name('people.bulk');
         Route::post('/people/import', [PeopleController::class, 'import'])->name('people.import');
         Route::patch('/people/{user}', [PeopleController::class, 'update'])->name('people.update');
         Route::get('/people/{parent}/children', FamilyDirectoryController::class)->whereNumber('parent')->name('families');

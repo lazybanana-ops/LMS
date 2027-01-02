@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\School;
 use App\Models\Section;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -60,6 +62,41 @@ class SectionController extends SchoolWriteController
         });
     }
 
+    public function candidates(Request $request, int $id): JsonResponse
+    {
+        $schoolId = $request->user()->school_id;
+        $section = Section::where('school_id', $schoolId)->findOrFail($id);
+        $data = $request->validate([
+            'role' => 'required|in:student,teacher',
+            'search' => 'nullable|string|max:100',
+            'page' => 'sometimes|integer|min:1',
+        ]);
+        $role = $data['role'];
+        $table = $role === 'student' ? 'enrollments' : 'section_teacher';
+        $query = User::where('users.school_id', $schoolId)->where('users.role', $role)
+            ->leftJoin($table.' as membership', fn ($join) => $join
+                ->on('membership.'.$role.'_id', '=', 'users.id')->where('membership.section_id', $id))
+            ->where(fn ($q) => $q->where('users.active', true)->orWhereNotNull('membership.section_id'));
+
+        if ($role === 'student') {
+            $query->whereNotIn('users.id', DB::table('enrollments')
+                ->join('sections', 'sections.id', '=', 'enrollments.section_id')
+                ->where('sections.school_id', $schoolId)->where('sections.id', '!=', $id)
+                ->where('sections.academic_year_id', $section->academic_year_id)->select('student_id'));
+        }
+        $search = trim($data['search'] ?? '');
+        if ($search !== '') {
+            $like = '%'.mb_strtolower($search).'%';
+            $query->where(fn ($q) => $q->whereRaw('lower(users.name) like ?', [$like])->orWhereRaw('lower(users.email) like ?', [$like]));
+        }
+
+        $page = $query->select('users.id', 'users.name', 'users.email', 'users.active')
+            ->selectRaw('membership.section_id is not null as assigned')->withCasts(['assigned' => 'boolean'])
+            ->orderByDesc('assigned')->orderBy('users.name')->orderBy('users.id')->simplePaginate(10);
+
+        return response()->json(['data' => $page->items(), 'hasMore' => $page->hasMorePages()]);
+    }
+
     public function updateRoster(Request $request, int $id): RedirectResponse
     {
         return $this->changeSchool($request, function (School $school) use ($request, $id) {
@@ -69,18 +106,26 @@ class SectionController extends SchoolWriteController
                 'teacher_ids.*' => ['required', 'integer', 'distinct'],
                 'student_ids' => ['present', 'array', 'list'],
                 'student_ids.*' => ['required', 'integer', 'distinct'],
+                'remove_ids' => [$request->isMethod('patch') ? 'present' : 'prohibited', 'array', 'list'],
+                'remove_ids.*' => ['required', 'integer', 'distinct'],
             ]);
 
             // Prevent a concurrent role change between validation and assignment.
+            $remove = $data['remove_ids'] ?? [];
+            $add = array_merge($data['teacher_ids'], $data['student_ids']);
             $users = $school->users()
-                ->whereIn('id', array_merge($data['teacher_ids'], $data['student_ids']))
+                ->whereIn('id', array_merge($add, $remove))
                 ->orderBy('id')->lockForUpdate()->get(['id', 'role', 'active'])->keyBy('id');
 
+            if (array_diff($remove, $users->keys()->all()) || array_intersect($remove, $add)) {
+                throw ValidationException::withMessages(['remove_ids' => 'Choose distinct accounts from this school.']);
+            }
+
+            $additions = [];
             foreach (['teacher', 'student'] as $role) {
                 $key = $role.'_ids';
-                $assigned = $role === 'teacher'
-                    ? $section->teachers()->pluck('users.id')
-                    : $section->enrollments()->pluck('student_id');
+                $assigned = $section->{$role.'s'}()->whereIn('users.id', $data[$key])->pluck('users.id');
+                $additions[$role] = array_diff($data[$key], $assigned->all());
 
                 foreach ($data[$key] as $userId) {
                     $user = $users->get($userId);
@@ -97,8 +142,16 @@ class SectionController extends SchoolWriteController
                 throw ValidationException::withMessages(['student_ids' => 'A selected student already belongs to another section this year. Remove them there first.']);
             }
 
-            $section->teachers()->sync($data['teacher_ids']);
-            $section->students()->sync($data['student_ids']);
+            if ($request->isMethod('patch')) {
+                foreach ($additions as $role => $ids) {
+                    $members = $section->{$role.'s'}();
+                    $members->detach($remove);
+                    $members->attach($ids);
+                }
+            } else {
+                $section->teachers()->sync($data['teacher_ids']);
+                $section->students()->sync($data['student_ids']);
+            }
 
             return 'Class roster saved.';
         });

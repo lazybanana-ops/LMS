@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -54,44 +55,126 @@ class PeopleController extends Controller
 
         try {
             DB::transaction(function () use ($actor, $user, $data) {
-                // Serialize changes between admins so two concurrent edits cannot remove all admins.
-                $accounts = User::where('school_id', $actor->school_id)
-                    ->whereKey([$actor->id, $user->id])->orderBy('id')->lockForUpdate()->get();
-                $admin = $accounts->find($actor->id);
-                abort_unless($admin?->active && $admin->role === 'admin', 403);
-                $target = $accounts->find($user->id);
-                abort_if($target === null, 404);
-                $target->forceFill($data);
-
-                if ($actor->is($target) && $target->isDirty(['role', 'active'])) {
-                    $field = $target->isDirty('role') ? 'role' : 'active';
-                    throw ValidationException::withMessages([$field => 'You cannot change your own role or status.']);
-                }
-
-                if ($target->isDirty('role') && (
-                    DB::table('enrollments')->where('student_id', $target->id)->exists()
-                    || DB::table('section_teacher')->where('teacher_id', $target->id)->exists()
-                )) {
-                    throw ValidationException::withMessages(['role' => 'Remove this person from all sections before changing their role.']);
-                }
-
-                if ($target->isDirty('role') && ($target->children()->exists() || $target->parents()->exists())) {
-                    throw ValidationException::withMessages(['role' => 'Remove family links before changing this person’s role.']);
-                }
-
-                if ($target->isDirty('email')) {
-                    $target->email_verified_at = now();
-                }
-                if ($target->isDirty(['email', 'password', 'role', 'active'])) {
-                    $this->revokeAccess($target);
-                }
-                $target->save();
+                $target = $this->lockAccounts($actor, [$user->id])->firstOrFail();
+                $this->applyChanges($actor, $target, $data);
             });
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages(['email' => 'This email is already in use.']);
         }
 
         return back()->with('success', 'Account updated.');
+    }
+
+    public function bulk(Request $request): RedirectResponse
+    {
+        $actor = $request->user();
+        $delete = $request->isMethod('delete');
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'list', 'min:1', 'max:50'],
+            'ids.*' => ['required', 'integer', 'min:1', 'distinct', Rule::notIn([$actor->id])],
+            ...($delete ? [] : [
+                'role' => ['required_without:active', 'string', Rule::in(User::ROLES)],
+                'active' => ['required_without:role', 'boolean'],
+            ]),
+        ], [
+            'ids.*.not_in' => 'You cannot include your own account.',
+            'role.required_without' => 'Choose a role or account status.',
+            'active.required_without' => 'Choose a role or account status.',
+        ]);
+        $ids = $data['ids'];
+        unset($data['ids']);
+
+        DB::transaction(function () use ($actor, $ids, $delete, $data) {
+            $accounts = $this->lockAccounts($actor, $ids);
+            if ($delete) {
+                $this->ensureDeletable($ids);
+            }
+            foreach ($accounts as $account) {
+                if ($delete) {
+                    $this->revokeAccess($account);
+                    $account->delete();
+                } else {
+                    $this->applyChanges($actor, $account, $data);
+                }
+            }
+        });
+
+        return back()->with('success', $delete ? 'Selected accounts deleted.' : 'Selected accounts updated.');
+    }
+
+    /**
+     * @param  list<int>  $ids
+     * @return Collection<int, User>
+     */
+    private function lockAccounts(User $actor, array $ids)
+    {
+        // Lock the acting admin too so simultaneous changes cannot remove every admin.
+        $accounts = User::where('school_id', $actor->school_id)
+            ->whereKey([$actor->id, ...$ids])->orderBy('id')->lockForUpdate()->get();
+        $admin = $accounts->find($actor->id);
+        abort_unless($admin?->active && $admin->role === 'admin', 403);
+        $targets = $accounts->only($ids);
+        abort_unless($targets->count() === count($ids), 404);
+
+        return $targets;
+    }
+
+    /** @param list<int> $ids */
+    private function ensureDeletable(array $ids): void
+    {
+        foreach ([
+            'enrollments' => ['student_id'],
+            'section_teacher' => ['teacher_id'],
+            'parent_student' => ['parent_id', 'student_id'],
+            'competency_progress' => ['student_id', 'teacher_id'],
+            'quiz_submissions' => ['student_id'],
+            'game_rounds' => ['student_id'],
+            'student_pets' => ['student_id'],
+            'pet_rewards' => ['student_id'],
+            'class_posts' => ['author_id'],
+            'forum_posts' => ['author_id'],
+            'forum_votes' => ['user_id'],
+        ] as $table => $columns) {
+            $query = DB::table($table);
+            foreach ($columns as $column) {
+                $query->orWhereIn($column, $ids);
+            }
+            if ($query->exists()) {
+                throw ValidationException::withMessages([
+                    'ids' => 'A selected account has school records or activity. No accounts were deleted. Use Edit selected to deactivate them instead.',
+                ]);
+            }
+        }
+    }
+
+    /** @param array<string, mixed> $data */
+    private function applyChanges(User $actor, User $target, array $data): void
+    {
+        $target->forceFill($data);
+
+        if ($actor->is($target) && $target->isDirty(['role', 'active'])) {
+            $field = $target->isDirty('role') ? 'role' : 'active';
+            throw ValidationException::withMessages([$field => 'You cannot change your own role or status.']);
+        }
+
+        if ($target->isDirty('role') && (
+            DB::table('enrollments')->where('student_id', $target->id)->exists()
+            || DB::table('section_teacher')->where('teacher_id', $target->id)->exists()
+        )) {
+            throw ValidationException::withMessages(['role' => 'Remove this person from all sections before changing their role.']);
+        }
+
+        if ($target->isDirty('role') && ($target->children()->exists() || $target->parents()->exists())) {
+            throw ValidationException::withMessages(['role' => 'Remove family links before changing this person’s role.']);
+        }
+
+        if ($target->isDirty('email')) {
+            $target->email_verified_at = now();
+        }
+        if ($target->isDirty(['email', 'password', 'role', 'active'])) {
+            $this->revokeAccess($target);
+        }
+        $target->save();
     }
 
     public function import(Request $request): RedirectResponse

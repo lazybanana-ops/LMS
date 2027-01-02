@@ -52,6 +52,22 @@
 }
 
 .school-table
+    :is(.MuiDataGrid-columnHeader, .MuiDataGrid-cell)[data-field='selection'] {
+    padding-inline: 16px;
+}
+.school-table [data-slot='checkbox'][data-state='indeterminate'] svg {
+    display: none;
+}
+.school-table [data-slot='checkbox'][data-state='indeterminate']::before {
+    content: '';
+    width: 10px;
+    height: 2px;
+    background: var(--ink);
+    margin: auto;
+    display: block;
+}
+
+.school-table
     :is(
         .MuiTablePagination-root,
         .MuiTablePagination-root *,

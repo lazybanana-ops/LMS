@@ -70,6 +70,7 @@ class PeopleTest extends TestCase
     {
         foreach (['student', 'teacher'] as $role) {
             $this->actingAs($this->person($role));
+            $this->get("/people?search={$this->admin->id}&status=active")->assertForbidden();
             $this->post('/people', [])->assertForbidden();
             $this->post('/people/import', [])->assertForbidden();
             $this->patch("/people/{$this->admin->id}", ['active' => false])->assertForbidden();
@@ -78,6 +79,10 @@ class PeopleTest extends TestCase
 
     public function test_directory_sorts_the_filtered_school_before_paginating(): void
     {
+        $this->get('/people')->assertInertia(fn ($page) => $page
+            ->where('filters.sort', 'name')
+            ->where('filters.direction', 'asc'));
+
         foreach (range(1, 12) as $number) {
             $this->person('student')->update(['name' => sprintf('Room %02d', $number)]);
         }
@@ -95,6 +100,29 @@ class PeopleTest extends TestCase
             ->where('people.data.1.name', 'Room 01'));
         $this->get('/people?sort=password&direction=random&per_page=1000')
             ->assertSessionHasErrors(['sort', 'direction', 'per_page']);
+    }
+
+    public function test_directory_combines_account_filters_and_looks_up_school_ids(): void
+    {
+        $students = User::factory()->count(2)->unverified()->create([
+            'school_id' => $this->school->id, 'role' => 'student', 'active' => false,
+        ]);
+        $this->person('student')->update(['active' => false]);
+        User::factory()->unverified()->create(['school_id' => $this->school->id, 'role' => 'student']);
+        $other = User::factory()->unverified()->create([
+            'school_id' => School::create(['name' => 'Other'])->id, 'role' => 'student', 'active' => false,
+        ]);
+
+        $this->get('/people?role=student&status=inactive&verification=unverified&sort=id&direction=desc')
+            ->assertOk()->assertInertia(fn ($page) => $page
+            ->where('people.total', 2)
+            ->where('people.data.0.id', $students[1]->id)
+            ->where('people.data.1.id', $students[0]->id));
+        $this->get("/people?search={$this->admin->id}&status=active&verification=verified")
+            ->assertInertia(fn ($page) => $page->where('people.total', 1)->where('people.data.0.id', $this->admin->id));
+        $this->get("/people?search=%23{$other->id}")
+            ->assertInertia(fn ($page) => $page->where('people.total', 0));
+        $this->get('/people?status=unknown&verification=any')->assertSessionHasErrors(['status', 'verification']);
     }
 
     public function test_role_changes_require_removing_enrollment_or_teacher_assignment_first(): void
@@ -160,6 +188,53 @@ class PeopleTest extends TestCase
             $this->assertDatabaseCount('users', 1);
             $this->assertStringNotContainsString('Initial-2026!', serialize(session()->all()));
         }
+    }
+
+    public function test_bulk_updates_and_deletes_only_selected_accounts(): void
+    {
+        $first = $this->person('student');
+        $second = $this->person('teacher');
+        $selection = ['ids' => [$first->id, $second->id]];
+        $this->patch('/people', $selection + ['active' => false])->assertSessionHasNoErrors();
+        $this->assertFalse($first->refresh()->active);
+        $this->assertFalse($second->refresh()->active);
+        $this->patch('/people', $selection + ['role' => 'parent'])->assertSessionHasNoErrors();
+        $this->assertSame('parent', $first->refresh()->role);
+        $this->assertSame('parent', $second->refresh()->role);
+        $this->assertFalse($second->active);
+
+        $this->delete('/people', $selection)->assertSessionHasNoErrors();
+        $this->assertModelMissing($first);
+        $this->assertModelMissing($second);
+        $this->assertModelExists($this->admin);
+    }
+
+    public function test_bulk_changes_require_school_admin_and_exclude_self_and_other_schools(): void
+    {
+        $teacher = $this->person('teacher');
+        $other = User::factory()->create(['school_id' => School::create(['name' => 'Other'])->id]);
+        foreach (['patch', 'delete'] as $method) {
+            $this->actingAs($this->admin);
+            $this->{$method}('/people', ['ids' => [$this->admin->id], 'active' => false])->assertSessionHasErrors('ids.0');
+            $this->{$method}('/people', ['ids' => [$teacher->id, $other->id], 'active' => false])->assertNotFound();
+            $this->actingAs($teacher)->{$method}('/people', ['ids' => [$this->admin->id], 'active' => false])->assertForbidden();
+        }
+        $this->assertTrue($teacher->refresh()->active);
+        $this->assertTrue($other->refresh()->active);
+        $this->assertTrue($this->admin->refresh()->active);
+    }
+
+    public function test_linked_account_blocks_the_whole_batch(): void
+    {
+        $student = $this->person('student');
+        $linked = $this->person('student');
+        $this->person('parent')->children()->attach($linked);
+        $selection = ['ids' => [$student->id, $linked->id]];
+        $this->patch('/people', $selection + ['role' => 'teacher'])->assertSessionHasErrors('role');
+        $this->assertSame('student', $student->refresh()->role);
+        $this->delete('/people', $selection)->assertSessionHasErrors('ids');
+        $this->assertModelExists($student);
+        $this->assertModelExists($linked);
     }
 
     private function person(string $role): User

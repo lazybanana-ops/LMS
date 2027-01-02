@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import type { PropsWithChildren } from 'react';
 import { useState } from 'react';
-import { SoundToggle } from '@/components/button-sounds';
+import { ButtonSoundProvider, SoundToggle } from '@/components/button-sounds';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { useAppearance } from '@/hooks/use-appearance';
@@ -79,6 +79,14 @@ function OverviewHeading({
 }
 
 export default function Layout({ children }: PropsWithChildren) {
+    return (
+        <ButtonSoundProvider>
+            <CampusShell>{children}</CampusShell>
+        </ButtonSoundProvider>
+    );
+}
+
+function CampusShell({ children }: PropsWithChildren) {
     const { props, url } = usePage<Portal>();
     const { user } = props.auth;
     const { school } = props;
